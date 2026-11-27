@@ -408,7 +408,6 @@ Especifica la tabla exacta de la base de datos:
 
 - `name`: nombre real en la BD (por ejemplo, `tbl_usuarios`). Importante si la BD sigue normas de nombrado distintas a Java (*snake_case* frente a *camelCase*).
 - `schema`: para bases de datos que usan esquemas, como PostgreSQL u Oracle.
-- `indexes`: permite definir índices desde el código (aunque muchos equipos prefieren hacerlo en scripts SQL).
 
 Si no se pone `@Table`, la tabla se llama como la clase.
 
@@ -499,14 +498,11 @@ private UUID id;
 
 ```java
 @Entity
-@Table(name = "empleados", indexes = {
-    @Index(name = "idx_email", columnList = "email")
-})
+@Table(name = "empleados")
 public class Empleado {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.SEQUENCE, generator = "emp_seq")
-    @SequenceGenerator(name = "emp_seq", sequenceName = "empleados_sequence", allocationSize = 10)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(nullable = false, length = 100)
@@ -578,14 +574,15 @@ Para importes se usa `BigDecimal` (nunca `double`, que acumula errores de redond
 private BigDecimal precio;
 ```
 
-#### insertable y updatable
+#### Valores por defecto
 
-1. **`updatable = false`**
-    - La columna se incluye en el `INSERT`, pero nunca en los `UPDATE`.
-    - Uso: fecha de creación, usuario creador... datos que no deben cambiar una vez creado el registro.
-2. **`insertable = false`**
-    - La columna no se incluye en el `INSERT`. Se espera que la rellene la base de datos con un valor por defecto o un *trigger*.
-    - Uso: columnas calculadas por la BD, o columnas que comparten nombre con una relación `@ManyToOne`.
+Para que un atributo tenga un valor por defecto, basta con inicializarlo en la entidad:
+
+```java
+private Boolean aceptado = false;
+```
+
+Al crear un objeto nuevo, el atributo ya vale `false`, y Hibernate guarda ese valor al hacer `save()`. Ocurre lo mismo cuando el cliente envía un JSON sin ese campo: el objeto se crea con `false` y ese es el valor que llega a la base de datos.
 
 ### 5.2. Restricciones CHECK con @Check
 
@@ -657,6 +654,8 @@ public ResponseEntity<Usuario> crear(@Valid @RequestBody Usuario usuario) {
 
 ## 6. Ciclo de vida de una entidad
 
+> **Apartado de ampliación:** no es necesario para resolver las actividades de la unidad. Explica qué hace Hibernate por debajo con los objetos y sirve para entender algunos comportamientos que pueden sorprender, como que un cambio se guarde sin llamar a `save()`.
+
 El ciclo de vida define la relación entre un objeto Java y una fila de la base de datos. Una entidad pasa por cuatro estados:
 
 <img src="assets/img/jpa-ciclo-vida.svg" alt="Ciclo de vida de una entidad JPA: transient, managed, detached y removed" width="100%">
@@ -680,7 +679,7 @@ El objeto está sincronizado con una fila de la base de datos.
 - **Comportamiento:** si modificas un atributo (`setNombre(...)`) dentro de una transacción, Hibernate detecta el cambio y, al terminar la transacción, ejecuta automáticamente el `UPDATE`. No hace falta volver a llamar a `save()`. Esto se conoce como *dirty checking*.
 - **Código:** `usuarioRepository.save(u);` o `usuarioRepository.findById(1L);`
 
-Las transacciones se gestionan en la capa de servicio, anotando el método con `@Transactional`:
+Las transacciones se gestionan en la capa de servicio, anotando el método con `@Transactional` (se explica en el [apartado 8.5](#85-transacciones-con-transactional)):
 
 ```java
 // Método de UsuarioService
@@ -735,33 +734,30 @@ Se añade desde Spring Initializr (Lombok, en *Developer Tools*) o en el `pom.xm
 
 > En IntelliJ IDEA, activa *Settings → Build → Compiler → Annotation Processors → Enable annotation processing* si el IDE no reconoce los métodos generados.
 
-#### Principales anotaciones
+#### Anotaciones que usaremos
+
+En las entidades del curso solo usaremos estas cuatro anotaciones:
 
 | Anotación | Qué genera |
 |---|---|
-| `@Getter` / `@Setter` | Getters y setters de todos los atributos |
-| `@ToString` | Método `toString()` con el nombre de la clase y cada campo |
-| `@EqualsAndHashCode` | Métodos `equals()` y `hashCode()` |
+| `@Getter` | Getters de todos los atributos |
+| `@Setter` | Setters de todos los atributos |
 | `@NoArgsConstructor` | Constructor sin parámetros (el que necesita JPA) |
 | `@AllArgsConstructor` | Constructor con todos los atributos |
+
+#### Otras anotaciones
+
+Lombok ofrece más anotaciones que no usaremos, pero que encontrarás en otros proyectos:
+
+| Anotación | Qué genera |
+|---|---|
+| `@ToString` | Método `toString()` con el nombre de la clase y cada campo |
+| `@EqualsAndHashCode` | Métodos `equals()` y `hashCode()` |
 | `@RequiredArgsConstructor` | Constructor con los atributos `final` |
 | `@Data` | `@Getter` + `@Setter` + `@ToString` + `@EqualsAndHashCode` + `@RequiredArgsConstructor` |
 | `@Builder` | Patrón *builder* para construir objetos paso a paso |
 
-#### Cuidado con @Data en entidades
-
-Muchos desarrolladores desaconsejan `@Data` en entidades JPA: el `toString()`, `equals()` y `hashCode()` que genera recorren todos los atributos, y con relaciones bidireccionales (`@OneToMany` / `@ManyToOne`) provocan bucles infinitos (`StackOverflowError`) o cargas innecesarias de datos. Es más seguro usar las anotaciones individuales.
-
-#### @Builder
-
-Implementa el patrón *builder*: permite crear objetos de forma legible y evita constructores con muchos parámetros en los que es fácil confundir el orden.
-
-```java
-Cliente c = Cliente.builder()
-        .nombre("Juan")
-        .email("juan@ejemplo.com")
-        .build();
-```
+> `@Data` es muy común, pero se desaconseja en entidades JPA: el `toString()`, `equals()` y `hashCode()` que genera recorren todos los atributos, y con relaciones bidireccionales provocan bucles infinitos (`StackOverflowError`).
 
 #### Comparativa: sin Lombok y con Lombok
 
@@ -792,19 +788,6 @@ public class Categoria {
     public void setId(Long id) { this.id = id; }
     public String getNombre() { return nombre; }
     public void setNombre(String nombre) { this.nombre = nombre; }
-
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Categoria categoria = (Categoria) o;
-        return Objects.equals(id, categoria.id);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(id);
-    }
 }
 ```
 
@@ -817,12 +800,10 @@ Con Lombok:
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@EqualsAndHashCode(onlyExplicitlyIncluded = true)
 public class Categoria {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    @EqualsAndHashCode.Include
     private Long id;
 
     @Column(nullable = false, unique = true)
@@ -972,6 +953,33 @@ public class ProductoController {
 
 El controlador no conoce el repositorio: si mañana cambia la forma de guardar los productos, solo hay que tocar el servicio.
 
+### 8.5. Transacciones con @Transactional
+
+Una transacción agrupa varias operaciones sobre la base de datos para que se ejecuten como una sola: o se guardan todas, o no se guarda ninguna. Si se lanza una excepción a mitad, Spring deshace los cambios (*rollback*).
+
+Se usa anotando el método del servicio con `@Transactional` (de `org.springframework.transaction.annotation`):
+
+```java
+@Transactional
+public void transferir(Long origenId, Long destinoId, BigDecimal importe) {
+    Cuenta origen = cuentaRepository.findById(origenId).orElseThrow();
+    Cuenta destino = cuentaRepository.findById(destinoId).orElseThrow();
+
+    origen.setSaldo(origen.getSaldo().subtract(importe));
+    destino.setSaldo(destino.getSaldo().add(importe));
+
+    cuentaRepository.save(origen);
+    cuentaRepository.save(destino);   // si esto falla, tampoco se guarda el cambio de origen
+}
+```
+
+Cuándo hace falta:
+
+- Cuando un método del servicio hace varias operaciones de escritura que deben ir juntas, como en el ejemplo.
+- Cuando el método usa un `delete...By` del repositorio o una consulta con `@Modifying`.
+
+Si el método solo hace una operación (`save()`, `findAll()`, `deleteById()`...), no hace falta: cada método del repositorio ya se ejecuta en su propia transacción.
+
 ---
 
 ## 9. Consultas personalizadas
@@ -1002,7 +1010,7 @@ List<Producto> findByNombre(String nombre);
 | `exists...By` | Comprueba si hay al menos uno | `boolean` |
 | `delete...By` / `remove...By` | Borra los registros que cumplen la condición | `void` o el número de borrados |
 
-> Los métodos `delete...By` deben ejecutarse dentro de una transacción: anota el método del servicio con `@Transactional`.
+> Los métodos `delete...By` deben ejecutarse dentro de una transacción: anota el método del servicio con `@Transactional` (ver el [apartado 8.5](#85-transacciones-con-transactional)).
 
 #### Operadores de comparación
 
@@ -1109,13 +1117,21 @@ List<Producto> disponiblesPorCategoria(@Param("cat") String categoria);
 Double precioMedio(@Param("cat") String categoria);
 ```
 
-Los parámetros se indican con `:nombre` y se enlazan con `@Param`. Para consultas que modifican datos (`UPDATE`, `DELETE`) se añade `@Modifying` y se ejecutan en una transacción:
+Los parámetros se indican con `:nombre` y se enlazan con `@Param`. Para consultas que modifican datos (`UPDATE`, `DELETE`) se añade `@Modifying`, y el método del servicio que las usa debe llevar `@Transactional` (ver el [apartado 8.5](#85-transacciones-con-transactional)):
 
 ```java
+// ProductoRepository
 @Modifying
-@Transactional
 @Query("UPDATE Producto p SET p.precio = p.precio * :factor WHERE p.categoria = :cat")
 int subirPrecios(@Param("cat") String categoria, @Param("factor") Double factor);
+```
+
+```java
+// ProductoService
+@Transactional
+public int subirPrecios(String categoria, Double factor) {
+    return productoRepository.subirPrecios(categoria, factor);
+}
 ```
 
 ### 9.3. Consultas nativas (SQL)
@@ -1457,7 +1473,7 @@ Crea la entidad `Contrato` utilizando Lombok para eliminar el código repetitivo
 | Kilometraje máximo | `Integer` | Obligatorio. Entre 0 y 50.000 km |
 | Descripción | `String` | Entre 20 y 1000 caracteres |
 | Categoría | `enum` | Lista cerrada: `NACIONAL`, `INTERNACIONAL`, `URGENTE` |
-| Aceptado | `Boolean` | Valor por defecto `false` en la base de datos |
+| Aceptado | `Boolean` | Valor por defecto `false` |
 
 ### Actividad 4: entidades completas de la tienda
 
