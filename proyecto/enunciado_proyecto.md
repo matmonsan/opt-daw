@@ -10,7 +10,6 @@ El proyecto será evolutivo. No tendréis que construirlo todo desde el primer d
 
 - Una API REST con Spring Boot organizada por capas, con catálogo, carrito, pedidos, usuarios y roles.
 - Un sistema de inicio de sesión del que dependerá el acceso a todos los *endpoints*.
-- La importación de pedidos desde una hoja de cálculo de Google Sheets a partir de su enlace.
 - Una base de datos relacional gestionada con Spring Data JPA.
 - Una interfaz gráfica con Vue.js para clientes y administradores que consumirá toda la API, con estadísticas de ventas e informes en Excel.
 
@@ -84,7 +83,7 @@ Todos los *endpoints* de la API solo podrán utilizarse después de iniciar sesi
 
 ### 2. Frontend: aplicación web con Vue.js
 
-En la segunda parte se construirá la interfaz gráfica de la tienda con Vue.js, consumiendo la API de la Parte 1: inicio de sesión, catálogo con filtros, detalle de producto, carrito, importación de pedidos desde Google Sheets, proceso de compra, área del cliente y panel de administración con estadísticas e informes en Excel.
+En la segunda parte se construirá la interfaz gráfica de la tienda con Vue.js, consumiendo la API de la Parte 1: inicio de sesión, catálogo con filtros, detalle de producto, carrito, proceso de compra, área del cliente y panel de administración con estadísticas e informes en Excel.
 
 ---
 
@@ -94,7 +93,6 @@ En la segunda parte se construirá la interfaz gráfica de la tienda con Vue.js,
 |---|---|
 | [Versión 1](versiones/version_1.md) | Trabajo con ramas en Git: una rama por persona, *Pull Requests*, revisión de código, protección de ramas y etiquetas |
 | [Versión 1](versiones/version_1.md) | Autenticación con Firebase, Supabase o Spring Security y autorización por roles |
-| [Versión 2](versiones/version_2.md) | Importación de pedidos desde Google Sheets: cliente HTTP, CSV y seguridad (SSRF) |
 | [Versión 2](versiones/version_2.md) | Documentación de la API con OpenAPI/Swagger y pruebas automatizadas en Postman |
 | [Versión 3](versiones/version_3.md) | Generación de informes Excel con Apache POI y su descarga desde Vue |
 | [Versión 4](versiones/version_4.md) | Despliegue de la aplicación completa |
@@ -110,11 +108,11 @@ Dentro de cada versión se propone una planificación semanal orientativa para q
 ### Parte 1: Backend con Spring Boot
 
 * [**Versión 1 (API REST completa sin base de datos)**](versiones/version_1.md): Diseño, repositorio con una rama por persona, catálogo, filtros, excepciones, autenticación, carrito y pedidos, con los datos en memoria. <span class="investigacion">Investigación</span> <span class="delivery-date">→ <strong>FECHA ENTREGA:</strong> 29/11/2026</span>
-* [**Versión 2 (Persistencia con Spring Data JPA y Lombok)**](versiones/version_2.md): Validación de los datos de entrada, entidades, relaciones, repositorios JPA, consultas, transacciones, estadísticas de ventas, importación desde Google Sheets y documentación de la API. <span class="investigacion">Investigación</span> <span class="delivery-date">→ <strong>FECHA ENTREGA:</strong> 13/12/2026</span>
+* [**Versión 2 (Persistencia con Spring Data JPA y Lombok)**](versiones/version_2.md): Validación de los datos de entrada, entidades, relaciones, repositorios JPA, consultas, transacciones, estadísticas de ventas y documentación de la API. <span class="investigacion">Investigación</span> <span class="delivery-date">→ <strong>FECHA ENTREGA:</strong> 13/12/2026</span>
 
 ### Parte 2: Frontend con Vue.js
 
-* [**Versión 3 (Interfaz de cliente con Vue.js)**](versiones/version_3.md): Prototipo, proyecto Vue, inicio de sesión, rutas protegidas, catálogo, detalle de producto, carrito, importación desde Google Sheets e informes Excel. <span class="investigacion">Investigación</span> <span class="delivery-date">→ <strong>FECHA ENTREGA:</strong> 12/02/2027</span>
+* [**Versión 3 (Interfaz de cliente con Vue.js)**](versiones/version_3.md): Prototipo, proyecto Vue, inicio de sesión, rutas protegidas, catálogo, detalle de producto, carrito e informes Excel. <span class="investigacion">Investigación</span> <span class="delivery-date">→ <strong>FECHA ENTREGA:</strong> 12/02/2027</span>
 * [**Versión 4 (Compra, administración, informes y despliegue)**](versiones/version_4.md): Tramitación de pedidos, área de cliente, panel de administración con estadísticas y descargas Excel, y despliegue. <span class="investigacion">Investigación</span> <span class="delivery-date">→ <strong>FECHA ENTREGA:</strong> 26/02/2027</span>
 * [**Defensa final del proyecto**](#defensa-final-del-proyecto): presentación del proyecto completo por la pareja y preguntas individuales, tras la entrega de la Versión 4. <span class="delivery-date">→ <strong>FECHA:</strong> se publicará en Moodle</span>
 
@@ -163,7 +161,7 @@ La aplicación se mostrará funcionando a partir del código de la etiqueta `v4`
 | Versión | Contenidos que se evalúan |
 |---|---|
 | **Versión 1** | API REST, `ResponseEntity` y códigos HTTP, organización por capas, DTOs y modelos, inyección de dependencias, `@PathVariable` y `@RequestParam`, CRUD y excepciones. Investigaciones: Git con ramas y autenticación. |
-| **Versión 2** | Validación de los datos de entrada con Bean Validation, Spring Data JPA, entidades y relaciones, Lombok, repositorios y consultas, transacciones y consultas de agregación. Investigaciones: importación desde Google Sheets y OpenAPI. |
+| **Versión 2** | Validación de los datos de entrada con Bean Validation, Spring Data JPA, entidades y relaciones, Lombok, repositorios y consultas, transacciones y consultas de agregación. Investigación: OpenAPI. |
 | **Versión 3** | Proyecto Vue, componentes, *props* y eventos, Vue Router, consumo de la API, gestión de la sesión y del estado con Pinia. Investigación: informes Excel. |
 | **Versión 4** | Formularios y validación en el cliente, rutas por rol, tratamiento de errores, integración completa. Investigación: despliegue. |
 

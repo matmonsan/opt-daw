@@ -94,7 +94,6 @@ En ambos casos, usad un perfil de producción de Spring (`application-prod.prope
 
 - Un cliente puede comprar, consultar, descargar, cancelar y repetir un pedido.
 - Un administrador puede crear un producto y verlo al momento en el catálogo, y llevar un pedido de `PENDIENTE` a `ENTREGADO` mientras el cliente lo ve actualizado.
-- Un pedido descargado en Excel puede volver a importarse en el carrito.
 - La tienda completa funciona en el entorno desplegado.
 
 ## Entrega

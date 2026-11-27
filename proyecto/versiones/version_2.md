@@ -10,7 +10,7 @@ description: "<strong>Módulo:</strong> Programación Web Avanzada <br> <strong>
 
 ## Objetivo
 
-Sustituir los datos en memoria de los servicios por una base de datos MariaDB gestionada con Spring Data JPA: el modelo pasa a ser un conjunto de entidades con sus relaciones, se añade la capa de repositorios con Spring Data y Lombok elimina el código repetitivo. Además, se validan los datos de entrada, los filtros se trasladan a consultas, las operaciones críticas se hacen transaccionales, se añaden estadísticas de ventas, la importación de pedidos desde Google Sheets y la documentación de la API (<span class="investigacion">investigación</span>).
+Sustituir los datos en memoria de los servicios por una base de datos MariaDB gestionada con Spring Data JPA: el modelo pasa a ser un conjunto de entidades con sus relaciones, se añade la capa de repositorios con Spring Data y Lombok elimina el código repetitivo. Además, se validan los datos de entrada, los filtros se trasladan a consultas, las operaciones críticas se hacen transaccionales, se añaden estadísticas de ventas y la documentación de la API (<span class="investigacion">investigación</span>).
 
 Los *endpoints* de la Versión 1 deben seguir funcionando igual y con la misma seguridad. El único cambio es que los datos de entrada se validan (apartado 8). A ellos se suman los *endpoints* nuevos de esta versión. La colección de Postman de la Versión 1 es la prueba de que nada se ha roto.
 
@@ -18,8 +18,8 @@ Los *endpoints* de la Versión 1 deben seguir funcionando igual y con la misma s
 
 | Semana | Trabajo |
 |---|---|
-| 30/11 - 06/12 | Apartados 1 a 4, 8 y comienzo del 9: base de datos, entidades, relaciones, repositorios, validación e importación |
-| 07/12 - 13/12 | Apartados 5 a 7, final del 9 y 10: consultas, transacciones, estadísticas, importación y documentación |
+| 30/11 - 06/12 | Apartados 1 a 4 y 8: base de datos, entidades, relaciones, repositorios y validación |
+| 07/12 - 13/12 | Apartados 5 a 7 y 9: consultas, transacciones, estadísticas y documentación |
 
 ---
 
@@ -66,7 +66,7 @@ Transformad las clases del modelo en entidades JPA:
 | Pedido → LineaPedido | `@OneToMany` | `cascade = CascadeType.ALL`, `orphanRemoval = true` |
 | LineaPedido → Producto | `@ManyToOne` | Además guarda la copia del nombre y del precio |
 
-En las relaciones bidireccionales, cread métodos que mantengan los dos lados sincronizados (por ejemplo, `pedido.agregarLinea(linea)`). Guardad el diagrama entidad-relación en `docs/diagramas/`.
+Guardad el diagrama entidad-relación en `docs/diagramas/`.
 
 ### 4. Repositorios y servicios
 
@@ -77,11 +77,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
 }
 ```
 
-- Los servicios reciben los repositorios en el constructor; a partir de esta versión podéis generar ese constructor con `@RequiredArgsConstructor` de Lombok.
 - Las entidades no salen de los servicios: los controladores siguen usando DTOs.
-- La conversión a DTO se hace dentro de los métodos del servicio, para evitar la `LazyInitializationException`.
+- La conversión a DTO se hace dentro de los métodos del servicio.
 - Los usuarios se guardan en la base de datos la primera vez que acceden a la API.
-- Los datos de ejemplo solo se cargan si la base de datos está vacía (`count() == 0`).
 
 ### 5. Consultas
 
@@ -104,12 +102,10 @@ Como mínimo, los repositorios deben ofrecer estas consultas:
 | Pedidos | Obtener un pedido por su identificador solo si pertenece a un usuario (así se devuelve `404` si es de otro) |
 | Pedidos | Listado de administración con filtros opcionales por estado, rango de fechas y correo del cliente |
 
-Comprobad en el *log* (`show-sql`) el SQL que genera cada consulta.
-
 ### 6. Transacciones
 
-- Los servicios usan `@Transactional` y `@Transactional(readOnly = true)` en las consultas.
-- Confirmar un pedido, cancelarlo e importar desde Google Sheets en modo estricto (apartado 9) son atómicos: demostrad que, si falla el último producto de un pedido por falta de stock, no se descuenta el stock de los anteriores ni se crea el pedido.
+- Usad `@Transactional` en los métodos de servicio cuando sea conveniente. Suele serlo cuando un método hace varias escrituras que deben aplicarse todas o ninguna (por ejemplo, crear un pedido, descontar el stock y vaciar el carrito) o cuando lee y después modifica datos que dependen de esa lectura. En los métodos que solo consultan datos no es necesario.
+- Confirmar un pedido y cancelarlo son operaciones atómicas: demostrad que, si falla el último producto de un pedido por falta de stock, no se descuenta el stock de los anteriores ni se crea el pedido.
 
 ### 7. Estadísticas de ventas
 
@@ -143,58 +139,14 @@ Los cálculos no se hacen recorriendo los pedidos en Java: se hacen en la base d
 
 Añadid la dependencia Validation (`spring-boot-starter-validation`) para que la API rechace los datos incorrectos antes de que lleguen a los servicios:
 
-- Añadid a todos los DTOs de entrada las anotaciones de Bean Validation que correspondan a cada campo: obligatorio (`@NotBlank` en textos, `@NotNull` en el resto), longitud máxima (`@Size`), números positivos (`@Positive`) o no negativos (`@PositiveOrZero`), formato (`@Pattern`, por ejemplo para el SKU) o correo (`@Email`).
+- Añadid a todos los DTOs de entrada las anotaciones de Bean Validation que correspondan a cada campo: que sea obligatorio, su longitud máxima, que un número sea positivo o no negativo, que cumpla un formato (por ejemplo, el SKU) o que sea un correo válido.
 - Cada anotación lleva un mensaje en castellano pensado para el usuario final (por ejemplo, «El precio debe ser mayor que 0»).
 - Los controladores validan el cuerpo de las peticiones con `@Valid`. Si los datos no cumplen las restricciones, Spring responde `400` sin ejecutar el método.
-- Validad también los parámetros de ruta y de consulta que lo necesiten (por ejemplo, que el umbral de stock bajo no sea negativo), anotando el controlador con `@Validated`.
 - Configurad `server.error.include-binding-errors=always` para que la respuesta incluya los errores de cada campo, que la aplicación Vue mostrará junto al formulario.
 
 Bean Validation comprueba el formato de los datos; las reglas de negocio (SKU único, stock suficiente, transiciones de estado...) siguen en los servicios.
 
-### 9. Investigación: importar pedidos desde Google Sheets
-{: .investigacion}
-
-> Este apartado no se explica en clase. Es trabajo de investigación y debe documentarse en la memoria.
-{: .investigacion}
-
-El cliente prepara su pedido en una hoja de Google Sheets compartida como «Cualquier persona con el enlace» → Lector y envía solo el enlace. La hoja tiene una fila de cabecera con las columnas `sku` y `cantidad` (obligatorias, en cualquier orden) y `comentario` (opcional):
-
-| sku | cantidad | comentario |
-|---|---|---|
-| NSW-MK8 | 2 | Para el cumpleaños |
-| PS5-GOW | 1 | |
-
-| Método | Ruta | Cuerpo | Descripción |
-|---|---|---|---|
-| `POST` | `/api/carrito/importar/previsualizar` | `{ "url": "https://docs.google.com/spreadsheets/d/.../edit#gid=0" }` | Valida la hoja y devuelve el resultado sin modificar el carrito |
-| `POST` | `/api/carrito/importar` | `{ "url": "...", "modo": "SUMAR", "estricto": false }` | Importa en el carrito. `modo`: `SUMAR` o `REEMPLAZAR`. Con `estricto`, si alguna fila falla no se importa nada |
-
-La respuesta indica las líneas importadas y los errores fila a fila:
-
-```json
-{
-  "filasLeidas": 4,
-  "lineasImportadas": 2,
-  "errores": [
-    { "fila": 4, "sku": "XBX-HALO", "motivo": "Solo hay 1 unidad disponible y se han pedido 3" },
-    { "fila": 5, "sku": "ABC-999", "motivo": "No existe ningún producto con ese SKU" }
-  ],
-  "carrito": { "...": "estado resultante del carrito" }
-}
-```
-
-Pasos a investigar e implementar:
-
-1. Validar el enlace con una expresión regular y extraer el identificador del documento y el `gid` de la pestaña. Solo se aceptan enlaces `https://docs.google.com/spreadsheets/d/<ID>/...` (`400`).
-2. Construir la URL de exportación: `https://docs.google.com/spreadsheets/d/<ID>/export?format=csv&gid=<GID>`.
-3. Descargar con `RestClient`, con tiempos de espera y comprobando que sigue la redirección de Google. Si la hoja no es pública, Google no devuelve un CSV (`422`); si no responde, `502`.
-4. Interpretar el CSV con una librería (Apache Commons CSV u OpenCSV), no con `split(",")`.
-5. Validar cada fila (SKU existente y activo, cantidad entera positiva, stock) reutilizando las reglas del carrito. La importación en modo estricto debe ser transaccional (apartado 6).
-6. Seguridad (SSRF): la URL que se descarga la construye vuestro código a partir del identificador, nunca se descarga la URL recibida. Limitad el tamaño y el número de filas.
-
-Cread hojas de prueba (correcta, con errores, sin la columna `cantidad` y privada) y enlazadlas en el `README.md` y en Postman.
-
-### 10. Investigación: documentación con OpenAPI y pruebas en Postman
+### 9. Investigación: documentación con OpenAPI y pruebas en Postman
 {: .investigacion}
 
 > Este apartado no se explica en clase. Es trabajo de investigación y debe documentarse en la memoria.
@@ -219,7 +171,6 @@ pm.environment.set("productoId", pm.response.json().id);
 - Operaciones críticas transaccionales, con el *rollback* demostrado.
 - Estadísticas calculadas con consultas de agregación.
 - Todos los DTOs de entrada validados con Bean Validation y mensajes en castellano.
-- Importación desde Google Sheets con previsualización, modos, errores por fila y medidas contra SSRF.
 - Swagger UI completo y colección de Postman con pruebas que se ejecuta entera sin fallos.
 - Los datos se conservan al reiniciar y la colección de Postman de la Versión 1 sigue funcionando.
 - Etiqueta `v2` en `main`.
@@ -232,8 +183,7 @@ pm.environment.set("productoId", pm.response.json().id);
 | Entidades y repositorios de catálogo y usuarios | Entidades y repositorios de carrito y pedidos |
 | Consultas del catálogo | Consultas de pedidos y usuarios |
 | Estadísticas de ventas | Transacciones y demostración del *rollback* |
-| Validación de los DTOs de catálogo y usuarios | Validación de los DTOs de carrito, pedidos e importación |
-| Importación: enlace, descarga y SSRF | Importación: CSV, validación por fila y modos |
+| Validación de los DTOs de catálogo y usuarios | Validación de los DTOs de carrito y pedidos |
 | Swagger | Pruebas automáticas de Postman |
 
 ## Criterios de finalización
@@ -243,7 +193,6 @@ pm.environment.set("productoId", pm.response.json().id);
 - Un pedido que falla a mitad no deja cambios en la base de datos.
 - Los datos no válidos se rechazan con `400` indicando qué campos fallan y por qué.
 - Las cifras de las estadísticas coinciden con una consulta SQL hecha a mano.
-- Una hoja de Google Sheets correcta se convierte en el carrito; una con errores informa de cada fila; una privada o un enlace que no es de Google Sheets se rechazan.
 - Toda la API se puede probar desde Swagger UI y el *Collection Runner* ejecuta la colección sin fallos.
 
 ## Entrega
@@ -256,7 +205,6 @@ Incluid en la memoria:
 - Capturas de la demostración del *rollback* y de las estadísticas comprobadas con SQL.
 - Capturas de las tablas con datos.
 - Capturas de errores de validación con los mensajes de cada campo.
-- Investigación sobre la importación: exportación CSV de Google Sheets, `RestClient`, librería CSV, qué es SSRF y cómo se evita, y capturas con cada hoja de prueba.
 - Investigación sobre OpenAPI y Postman: capturas de Swagger UI y del *Collection Runner*.
 
 Consultad los requisitos comunes de entrega en el [enunciado general](../enunciado_proyecto.md#contenido-de-cada-entrega).

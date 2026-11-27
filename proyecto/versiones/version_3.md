@@ -10,7 +10,7 @@ description: "<strong>Módulo:</strong> Programación Web Avanzada <br> <strong>
 
 ## Objetivo
 
-Comenzar la Parte 2: diseñar la interfaz, crear el proyecto Vue 3 en la carpeta `frontend/` e implementar todo lo que necesita un cliente antes de comprar: inicio de sesión, catálogo, detalle de producto, carrito e importación desde Google Sheets, consumiendo la API de la Parte 1. Además, se generarán informes Excel en la API con Apache POI (<span class="investigacion">investigación</span>).
+Comenzar la Parte 2: diseñar la interfaz, crear el proyecto Vue 3 en la carpeta `frontend/` e implementar todo lo que necesita un cliente antes de comprar: inicio de sesión, catálogo, detalle de producto y carrito, consumiendo la API de la Parte 1. Además, se generarán informes Excel en la API con Apache POI (<span class="investigacion">investigación</span>).
 
 ## Planificación orientativa
 
@@ -19,7 +19,7 @@ Comenzar la Parte 2: diseñar la interfaz, crear el proyecto Vue 3 en la carpeta
 | 11/01 - 17/01 | Apartados 1 y 2: prototipo, proyecto Vue y diseño base |
 | 18/01 - 24/01 | Apartado 3: inicio de sesión y rutas protegidas |
 | 25/01 - 31/01 | Apartado 4: catálogo y detalle de producto |
-| 01/02 - 07/02 | Apartado 5: carrito e importación |
+| 01/02 - 07/02 | Apartado 5: carrito |
 | 08/02 - 12/02 | Apartado 6: informes Excel |
 
 ---
@@ -66,11 +66,10 @@ Detalle (`/productos/:id`): todos los datos, imagen, stock disponible, selector 
 
 Toda la comunicación con la API está en `services/`; los componentes no construyen URLs.
 
-### 5. Carrito e importación desde Google Sheets
+### 5. Carrito
 
 - *Store* de Pinia `carrito` que guarda el carrito devuelto por la API y se actualiza tras cada operación. La cabecera muestra siempre el número de artículos.
 - Vista del carrito: líneas con imagen, cantidad modificable, subtotal y botón para quitar; resumen con subtotal, envío (indicando cuánto falta para el envío gratuito) y total; avisos junto a las líneas afectadas; vaciar con confirmación; mensaje si está vacío.
-- Importación: explicación del formato con un enlace a una hoja de plantilla, campo para el enlace, botón Previsualizar (líneas que se importarán y tabla de filas con errores), elección del modo (`SUMAR`/`REEMPLAZAR`) y de *estricto*, y botón Confirmar importación. Mensajes claros para los errores `400`, `422` y `502`.
 
 ### 6. Investigación: informes Excel con Apache POI
 {: .investigacion}
@@ -83,8 +82,8 @@ Investigad la librería Apache POI (`poi-ooxml`) y añadid al backend tres *endp
 | Método | Ruta | Contenido |
 |---|---|---|
 | `GET` | `/api/admin/pedidos/exportar?desde=&hasta=&estado=` | Libro con dos hojas: `Pedidos` (código, fecha, cliente, estado, subtotal, envío, total) y `Líneas` (código del pedido, SKU, producto, precio, cantidad, subtotal) |
-| `GET` | `/api/pedidos/{id}/exportar` | Uno de los pedidos del cliente con las columnas `sku`, `cantidad` y `comentario`, el mismo formato que la importación desde Google Sheets |
-| `GET` | `/api/carrito/exportar` | El carrito actual, con el mismo formato que la importación |
+| `GET` | `/api/pedidos/{id}/exportar` | Uno de los pedidos del cliente con las columnas `sku`, `producto`, `precio`, `cantidad` y `subtotal`, y una fila final con el total |
+| `GET` | `/api/carrito/exportar` | El carrito actual, con las mismas columnas que el pedido |
 
 - En todos los informes: cabecera en negrita con color de fondo, filas inmovilizadas y columnas ajustadas al contenido.
 - En el informe de administración, además: filtros automáticos, importes con formato de moneda, fechas con formato de fecha y una fila de totales con una fórmula `SUM`.
@@ -95,8 +94,6 @@ Y en Vue:
 - Botón Descargar Excel en la vista del carrito. Cread una función de descarga reutilizable: en la Versión 4 se usará en *Mis pedidos* y en el panel de administración.
 - Investigad cómo descargar un archivo protegido con token: petición con `responseType: 'blob'`, `URL.createObjectURL` y un enlace temporal, leyendo el nombre del archivo de la cabecera `Content-Disposition` (recordad exponerla en la configuración CORS).
 
-Comprobad el ciclo completo: exportar el carrito o un pedido → abrirlo con Google Sheets → compartirlo → importarlo en el carrito.
-
 ---
 
 ## Requisitos
@@ -106,7 +103,7 @@ Comprobad el ciclo completo: exportar el carrito o un pedido → abrirlo con Goo
 - Inicio de sesión, registro y cierre de sesión; sesión persistente; token en todas las peticiones; rutas protegidas por sesión y por rol.
 - Catálogo con los filtros y la ordenación de la API, estado en la URL y *debounce*.
 - Componentes reutilizables con *props* y eventos.
-- Carrito centralizado en Pinia con avisos e importación con previsualización.
+- Carrito centralizado en Pinia con avisos.
 - Los tres *endpoints* de exportación generan `.xlsx` con los formatos indicados y el carrito se descarga desde Vue con token.
 - Diseño adaptable a móvil y escritorio.
 - Etiqueta `v3` en `main`.
@@ -119,7 +116,7 @@ Comprobad el ciclo completo: exportar el carrito o un pedido → abrirlo con Goo
 | Proyecto Vue, `api.js`, diseño base y portada | CORS, *router* y vista 404 |
 | Vistas de acceso e integración con el proveedor | *Store* de sesión, interceptor y *guards* |
 | Detalle de producto y componentes de tarjeta y lista | Catálogo con filtros, ordenación, URL y *debounce* |
-| *Store* y vista del carrito | Importación desde Google Sheets |
+| *Store* del carrito y contador de la cabecera | Vista del carrito con resumen, avisos y vaciado |
 | Excel de administración con Apache POI | Excel del pedido y del carrito, y descarga desde Vue |
 
 ## Criterios de finalización
@@ -128,8 +125,7 @@ Comprobad el ciclo completo: exportar el carrito o un pedido → abrirlo con Goo
 - Al recargar la página la sesión sigue activa.
 - Copiar la URL del catálogo en otra pestaña muestra el mismo resultado.
 - Se puede añadir desde el catálogo, modificar y vaciar el carrito, y la cabecera muestra siempre el número correcto.
-- Una hoja con errores muestra qué filas fallan antes de importar.
-- Los Excel se abren sin avisos en Excel, LibreOffice y Google Sheets, y un carrito exportado puede volver a importarse.
+- Los Excel se abren sin avisos en Excel y LibreOffice.
 
 ## Entrega
 
@@ -138,8 +134,8 @@ Incluid en la memoria:
 - Prototipo, mapa de navegación y tabla de rutas (ruta, vista, *endpoints*, si requiere administrador).
 - Árbol de componentes con sus *props* y eventos.
 - Explicación del *store* de sesión, del interceptor y de los *guards*, y de dónde se guarda el token.
-- Capturas en escritorio y móvil de la portada, el catálogo filtrado, el detalle, el carrito con avisos y la importación con errores.
-- Investigación sobre Apache POI: estructura de un libro (*workbook*, *sheet*, *row*, *cell*, *style*), formatos y fórmula aplicados, descarga desde Vue con token y capturas de los Excel y del ciclo exportar → Google Sheets → importar.
+- Capturas en escritorio y móvil de la portada, el catálogo filtrado, el detalle y el carrito con avisos.
+- Investigación sobre Apache POI: estructura de un libro (*workbook*, *sheet*, *row*, *cell*, *style*), formatos y fórmula aplicados, descarga desde Vue con token y capturas de los Excel generados.
 
 Consultad los requisitos comunes de entrega en el [enunciado general](../enunciado_proyecto.md#contenido-de-cada-entrega).
 
