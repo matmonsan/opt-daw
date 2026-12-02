@@ -1895,7 +1895,16 @@ CitaController
 - Listar las citas de un paciente.
 - Actualizar el motivo de una cita.
 
-#### 4. Endpoints
+#### 4. Excepciones
+
+Crea estas excepciones propias, que heredan de `ResponseStatusException`:
+
+| Excepción | Código | Cuándo |
+|---|---|---|
+| `RecursoNoEncontradoException` | `404 Not Found` | El paciente, el médico o la cita indicados no existen |
+| `CitaOcupadaException` | `409 Conflict` | Se intenta agendar una cita con un médico que ya tiene otra en la misma fecha y hora |
+
+#### 5. Endpoints
 
 | URL | Descripción | Respuesta | ResponseEntity |
 |---|---|---|---|
