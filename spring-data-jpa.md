@@ -29,10 +29,11 @@ description: "<strong>Módulo: </strong>Programación Web Avanzada <br> <strong>
     - [Actividad 9: relaciones entre entidades](#actividad-9-relaciones-entre-entidades)
     - [Actividad 10: relaciones de la tienda](#actividad-10-relaciones-de-la-tienda)
 12. [Simulacros de examen](#12-simulacros-de-examen)
-    - [Simulacro 1: citas médicas](#simulacro-1-citas-médicas)
-    - [Simulacro 2: capturas Pokémon](#simulacro-2-capturas-pokémon)
-    - [Simulacro 3: pedidos de un supermercado](#simulacro-3-pedidos-de-un-supermercado)
+    - [Simulacro 1 (resuelto): citas médicas](#simulacro-1-resuelto-citas-médicas)
+    - [Simulacro 2 (resuelto): capturas Pokémon](#simulacro-2-resuelto-capturas-pokémon)
+    - [Simulacro 3 (resuelto): pedidos de un supermercado](#simulacro-3-resuelto-pedidos-de-un-supermercado)
     - [Simulacro 4 (resuelto): alquiler de bicicletas](#simulacro-4-resuelto-alquiler-de-bicicletas)
+    - [Simulacro 5 (resuelto): actividades de un gimnasio](#simulacro-5-resuelto-actividades-de-un-gimnasio)
 
 ## 1. Introducción
 
@@ -1838,13 +1839,15 @@ Decide en cada relación qué `cascade` y qué `fetch` son adecuados, y evita lo
 
 Estos simulacros reúnen todo lo visto en la unidad: entidades con validaciones, relaciones, repositorios con consultas personalizadas, servicios, controladores, DTOs y excepciones. En todos ellos se trabaja con las tres capas (repositorio, servicio y controlador) inyectadas con `@Autowired`.
 
-### Simulacro 1: citas médicas
+### Simulacro 1 (resuelto): citas médicas
 
 Nombre de la base de datos: `citas_db`.
 
 <img src="assets/img/sim1-er-citas.svg" alt="Modelo E/R del simulacro 1: Paciente, Cita y Médico" width="100%">
 
-#### 1. Modelado de datos
+#### Enunciado
+
+##### 1. Modelado de datos
 
 El sistema debe contar con tres entidades principales:
 
@@ -1869,7 +1872,7 @@ Cita
 - `motivo`: String
 - Validación: la fecha y hora de la cita deben ser posteriores al momento actual.
 
-#### 2. Repositorios
+##### 2. Repositorios
 
 Crear repositorios que extiendan de `JpaRepository`:
 
@@ -1877,7 +1880,7 @@ Crear repositorios que extiendan de `JpaRepository`:
 - `MedicoRepository`
 - `CitaRepository`
 
-#### 3. Controladores
+##### 3. Controladores
 
 PacienteController
 
@@ -1896,7 +1899,7 @@ CitaController
 - Listar las citas de un paciente.
 - Actualizar el motivo de una cita.
 
-#### 4. Excepciones
+##### 4. Excepciones
 
 Crea estas excepciones propias, que heredan de `ResponseStatusException`:
 
@@ -1905,7 +1908,7 @@ Crea estas excepciones propias, que heredan de `ResponseStatusException`:
 | `RecursoNoEncontradoException` | `404 Not Found` | El paciente, el médico o la cita indicados no existen |
 | `CitaOcupadaException` | `409 Conflict` | Se intenta agendar una cita con un médico que ya tiene otra en la misma fecha y hora |
 
-#### 5. Endpoints
+##### 5. Endpoints
 
 | URL | Descripción | Respuesta | ResponseEntity |
 |---|---|---|---|
@@ -1918,13 +1921,449 @@ Crea estas excepciones propias, que heredan de `ResponseStatusException`:
 | `/citas/{id}/motivo` | Actualizar el motivo de la cita | `Cita` | `200 OK` |
 | `/citas/paciente/{pacienteId}` | Ver historial de citas de un paciente | `[Cita]` | `200 OK` |
 
-### Simulacro 2: capturas Pokémon
+#### Solución
+
+Estructura de paquetes:
+
+```text
+com.example.citas
+├── CitasApplication.java
+├── model
+│   ├── Paciente.java
+│   ├── Medico.java
+│   └── Cita.java
+├── dto
+│   ├── CitaRequestDto.java
+│   └── MotivoRequestDto.java
+├── exception
+│   ├── RecursoNoEncontradoException.java
+│   └── CitaOcupadaException.java
+├── repository
+│   ├── PacienteRepository.java
+│   ├── MedicoRepository.java
+│   └── CitaRepository.java
+├── service
+│   ├── PacienteService.java
+│   ├── MedicoService.java
+│   └── CitaService.java
+└── controller
+    ├── PacienteController.java
+    ├── MedicoController.java
+    └── CitaController.java
+```
+
+En los fragmentos de código se omiten las líneas `package` e `import`.
+
+Métodos HTTP de cada endpoint (el enunciado no los indica, se eligen según la operación):
+
+| Método | URL |
+|---|---|
+| `POST` | `/pacientes` |
+| `GET` | `/pacientes` |
+| `POST` | `/medicos` |
+| `GET` | `/medicos/especialidad/{tipo}` |
+| `POST` | `/citas` |
+| `DELETE` | `/citas/{id}` |
+| `PATCH` | `/citas/{id}/motivo` (modifica solo un campo de la cita) |
+| `GET` | `/citas/paciente/{pacienteId}` |
+
+##### application.properties
+
+```properties
+spring.application.name=citas
+
+spring.datasource.url=jdbc:mariadb://localhost:3306/citas_db?createDatabaseIfNotExist=true
+spring.datasource.username=root
+spring.datasource.password=
+spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
+
+spring.jpa.show-sql=true
+spring.jpa.hibernate.ddl-auto=update
+
+spring.mvc.problemdetails.enabled=true
+```
+
+##### Entidades
+
+El enunciado pide que un paciente y un médico «puedan tener muchas citas», así que las relaciones son bidireccionales: `Cita` tiene el `@ManyToOne` (lado propietario, con la clave foránea) y `Paciente` y `Medico` tienen la lista con `@OneToMany(mappedBy = ...)`.
+
+Como los endpoints devuelven las entidades directamente (no hay DTOs de salida), se usa `@JsonIgnoreProperties` para cortar el bucle infinito al convertir a JSON (ver [10.6](#106-relaciones-bidireccionales-y-json)).
+
+```java
+@Entity
+@Table(name = "pacientes")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Paciente {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Size(min = 3, message = "El nombre debe tener al menos 3 caracteres")
+    @Column(nullable = false, length = 100)
+    private String nombre;
+
+    @NotBlank(message = "El DNI es obligatorio")
+    @Column(nullable = false, unique = true, length = 9)
+    private String dni;
+
+    @OneToMany(mappedBy = "paciente")
+    @JsonIgnoreProperties("paciente")    // dentro de cada cita, no vuelvas a mostrar el paciente
+    private List<Cita> citas = new ArrayList<>();
+}
+```
+
+```java
+@Entity
+@Table(name = "medicos")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Medico {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false, length = 100)
+    private String nombre;
+
+    @NotBlank(message = "La especialidad es obligatoria")
+    @Column(nullable = false, length = 50)
+    private String especialidad;
+
+    @OneToMany(mappedBy = "medico")
+    @JsonIgnoreProperties("medico")      // dentro de cada cita, no vuelvas a mostrar el médico
+    private List<Cita> citas = new ArrayList<>();
+}
+```
+
+La restricción «fecha posterior al momento actual» (`@Future`) se comprueba en el DTO de entrada, no en la entidad. Hibernate vuelve a validar la entidad cada vez que la guarda; con `@Future` en `Cita`, una cita que ya ha pasado no se podría volver a guardar (por ejemplo, al cambiarle el motivo).
+
+```java
+@Entity
+@Table(name = "citas")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Cita {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotNull(message = "La fecha y hora son obligatorias")
+    @Column(nullable = false)
+    private LocalDateTime fechaHora;
+
+    private String motivo;
+
+    @ManyToOne
+    @JoinColumn(name = "paciente_id", nullable = false)
+    @JsonIgnoreProperties("citas")       // dentro del paciente, no vuelvas a mostrar sus citas
+    private Paciente paciente;
+
+    @ManyToOne
+    @JoinColumn(name = "medico_id", nullable = false)
+    @JsonIgnoreProperties("citas")       // dentro del médico, no vuelvas a mostrar sus citas
+    private Medico medico;
+}
+```
+
+##### DTOs
+
+Para agendar una cita, el cliente envía los identificadores del paciente y del médico, no los objetos completos. Por eso hace falta un DTO de entrada:
+
+```java
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class CitaRequestDto {
+
+    @NotNull(message = "El paciente es obligatorio")
+    private Long pacienteId;
+
+    @NotNull(message = "El médico es obligatorio")
+    private Long medicoId;
+
+    @NotNull(message = "La fecha y hora son obligatorias")
+    @Future(message = "La cita debe ser posterior al momento actual")
+    private LocalDateTime fechaHora;
+
+    private String motivo;
+}
+```
+
+```java
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class MotivoRequestDto {
+
+    @NotBlank(message = "El motivo es obligatorio")
+    private String motivo;
+}
+```
+
+##### Excepciones
+
+```java
+public class RecursoNoEncontradoException extends ResponseStatusException {
+    public RecursoNoEncontradoException(String mensaje) {
+        super(HttpStatus.NOT_FOUND, mensaje);
+    }
+}
+```
+
+```java
+public class CitaOcupadaException extends ResponseStatusException {
+    public CitaOcupadaException(String mensaje) {
+        super(HttpStatus.CONFLICT, mensaje);
+    }
+}
+```
+
+##### Repositorios
+
+```java
+@Repository
+public interface PacienteRepository extends JpaRepository<Paciente, Long> {
+}
+```
+
+```java
+@Repository
+public interface MedicoRepository extends JpaRepository<Medico, Long> {
+
+    // Médicos de una especialidad, sin distinguir mayúsculas y minúsculas
+    List<Medico> findByEspecialidadIgnoreCase(String especialidad);
+}
+```
+
+`existsByMedicoIdAndFechaHora` recorre la relación con el médico (`MedicoId`) y devuelve `true` si ya hay una cita de ese médico en esa fecha y hora.
+
+```java
+@Repository
+public interface CitaRepository extends JpaRepository<Cita, Long> {
+
+    // ¿Tiene ya el médico una cita en esa fecha y hora?
+    boolean existsByMedicoIdAndFechaHora(Long medicoId, LocalDateTime fechaHora);
+
+    // Citas de un paciente, de la más próxima a la más lejana
+    List<Cita> findByPacienteIdOrderByFechaHoraAsc(Long pacienteId);
+}
+```
+
+##### Servicios
+
+```java
+@Service
+public class PacienteService {
+
+    @Autowired
+    private PacienteRepository pacienteRepository;
+
+    public Paciente crear(Paciente paciente) {
+        return pacienteRepository.save(paciente);
+    }
+
+    public List<Paciente> listar() {
+        return pacienteRepository.findAll();
+    }
+}
+```
+
+```java
+@Service
+public class MedicoService {
+
+    @Autowired
+    private MedicoRepository medicoRepository;
+
+    public Medico crear(Medico medico) {
+        return medicoRepository.save(medico);
+    }
+
+    public List<Medico> buscarPorEspecialidad(String especialidad) {
+        return medicoRepository.findByEspecialidadIgnoreCase(especialidad);
+    }
+}
+```
+
+Ningún método de `CitaService` hace más de una escritura, así que no necesitan `@Transactional`.
+
+```java
+@Service
+public class CitaService {
+
+    @Autowired
+    private CitaRepository citaRepository;
+
+    @Autowired
+    private PacienteRepository pacienteRepository;
+
+    @Autowired
+    private MedicoRepository medicoRepository;
+
+    public Cita agendar(CitaRequestDto datos) {
+        Paciente paciente = pacienteRepository.findById(datos.getPacienteId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el paciente " + datos.getPacienteId()));
+
+        Medico medico = medicoRepository.findById(datos.getMedicoId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el médico " + datos.getMedicoId()));
+
+        if (citaRepository.existsByMedicoIdAndFechaHora(medico.getId(), datos.getFechaHora())) {
+            throw new CitaOcupadaException("El médico " + medico.getNombre()
+                    + " ya tiene una cita el " + datos.getFechaHora());
+        }
+
+        Cita cita = new Cita();
+        cita.setPaciente(paciente);
+        cita.setMedico(medico);
+        cita.setFechaHora(datos.getFechaHora());
+        cita.setMotivo(datos.getMotivo());
+
+        return citaRepository.save(cita);
+    }
+
+    public void cancelar(Long id) {
+        if (!citaRepository.existsById(id)) {
+            throw new RecursoNoEncontradoException("No existe la cita " + id);
+        }
+        citaRepository.deleteById(id);
+    }
+
+    public Cita actualizarMotivo(Long id, String motivo) {
+        Cita cita = citaRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe la cita " + id));
+
+        cita.setMotivo(motivo);
+        return citaRepository.save(cita);
+    }
+
+    public List<Cita> citasDePaciente(Long pacienteId) {
+        if (!pacienteRepository.existsById(pacienteId)) {
+            throw new RecursoNoEncontradoException("No existe el paciente " + pacienteId);
+        }
+        return citaRepository.findByPacienteIdOrderByFechaHoraAsc(pacienteId);
+    }
+}
+```
+
+##### Controladores
+
+```java
+@RestController
+@RequestMapping("/pacientes")
+public class PacienteController {
+
+    @Autowired
+    private PacienteService pacienteService;
+
+    @PostMapping
+    public ResponseEntity<Paciente> crear(@Valid @RequestBody Paciente paciente) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(pacienteService.crear(paciente));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<Paciente>> listar() {
+        return ResponseEntity.ok(pacienteService.listar());
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/medicos")
+public class MedicoController {
+
+    @Autowired
+    private MedicoService medicoService;
+
+    @PostMapping
+    public ResponseEntity<Medico> crear(@Valid @RequestBody Medico medico) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(medicoService.crear(medico));
+    }
+
+    @GetMapping("/especialidad/{tipo}")
+    public ResponseEntity<List<Medico>> porEspecialidad(@PathVariable String tipo) {
+        return ResponseEntity.ok(medicoService.buscarPorEspecialidad(tipo));
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/citas")
+public class CitaController {
+
+    @Autowired
+    private CitaService citaService;
+
+    @PostMapping
+    public ResponseEntity<Cita> agendar(@Valid @RequestBody CitaRequestDto datos) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(citaService.agendar(datos));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> cancelar(@PathVariable Long id) {
+        citaService.cancelar(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/motivo")
+    public ResponseEntity<Cita> actualizarMotivo(@PathVariable Long id,
+                                                 @Valid @RequestBody MotivoRequestDto datos) {
+        return ResponseEntity.ok(citaService.actualizarMotivo(id, datos.getMotivo()));
+    }
+
+    @GetMapping("/paciente/{pacienteId}")
+    public ResponseEntity<List<Cita>> dePaciente(@PathVariable Long pacienteId) {
+        return ResponseEntity.ok(citaService.citasDePaciente(pacienteId));
+    }
+}
+```
+
+#### Prueba con Postman
+
+1. `POST /pacientes` con `{"nombre": "Ana López", "dni": "12345678A"}` → `201`. Con `"nombre": "An"` → `400` («El nombre debe tener al menos 3 caracteres»).
+2. `POST /medicos` con `{"nombre": "Luis Pérez", "especialidad": "Cardiología"}` → `201`.
+3. `GET /medicos/especialidad/cardiología` → aparece el médico, aunque la mayúscula no coincida.
+4. `POST /citas` con `{"pacienteId": 1, "medicoId": 1, "fechaHora": "2027-01-15T10:30:00", "motivo": "Revisión"}` → `201`. El paciente y el médico aparecen sin su lista de citas, gracias a `@JsonIgnoreProperties`:
+
+    ```json
+    {
+      "id": 1,
+      "fechaHora": "2027-01-15T10:30:00",
+      "motivo": "Revisión",
+      "paciente": { "id": 1, "nombre": "Ana López", "dni": "12345678A" },
+      "medico": { "id": 1, "nombre": "Luis Pérez", "especialidad": "Cardiología" }
+    }
+    ```
+
+5. Repetir el mismo `POST` → `409` con «El médico Luis Pérez ya tiene una cita el 2027-01-15T10:30». Con una fecha pasada → `400`.
+6. `PATCH /citas/1/motivo` con `{"motivo": "Dolor en el pecho"}` → `200` con el motivo cambiado.
+7. `GET /citas/paciente/1` → la cita. `GET /pacientes` → el paciente con su lista de citas. Con un paciente que no existe → `404`.
+8. `DELETE /citas/1` → `204`. Repetirlo → `404` con «No existe la cita 1».
+
+### Simulacro 2 (resuelto): capturas Pokémon
 
 Sistema para registrar las capturas de Pokémon de cada entrenador. Un entrenador puede tener como máximo 6 capturas.
 
 <img src="assets/img/sim2-er-pokemon.svg" alt="Modelo E/R del simulacro 2: Entrenador, Captura y Pokemon" width="100%">
 
-#### 1. Entidades
+#### Enunciado
+
+##### 1. Entidades
 
 | Entidad | Atributos |
 |---|---|
@@ -1934,7 +2373,7 @@ Sistema para registrar las capturas de Pokémon de cada entrenador. Un entrenado
 
 Cada captura pertenece a un entrenador y a un Pokémon. Basta con definir las dos relaciones `@ManyToOne` en `Captura`; `Entrenador` y `Pokemon` no necesitan la lista de capturas.
 
-#### 2. DTOs
+##### 2. DTOs
 
 | DTO | Uso | Campos |
 |---|---|---|
@@ -1943,13 +2382,13 @@ Cada captura pertenece a un entrenador y a un Pokémon. Basta con definir las do
 
 La fecha de captura la pone el servicio con la fecha y hora actuales.
 
-#### 3. Consultas personalizadas
+##### 3. Consultas personalizadas
 
 - En `PokemonRepository`: buscar los Pokémon de un tipo.
 - En `CapturaRepository`: buscar las capturas de un entrenador.
 - En `CapturaRepository`: contar las capturas de un entrenador.
 
-#### 4. Registro de una captura
+##### 4. Registro de una captura
 
 El método `registrarCaptura` de `CapturaService`:
 
@@ -1959,7 +2398,7 @@ El método `registrarCaptura` de `CapturaService`:
 
 Las dos excepciones heredan de `ResponseStatusException`.
 
-#### 5. Endpoints
+##### 5. Endpoints
 
 | Método | URL | Descripción | Respuesta |
 |---|---|---|---|
@@ -1970,13 +2409,398 @@ Las dos excepciones heredan de `ResponseStatusException`.
 
 Los entrenadores y los Pokémon se insertan directamente desde phpMyAdmin.
 
-### Simulacro 3: pedidos de un supermercado
+#### Solución
+
+Estructura de paquetes:
+
+```text
+com.example.pokemon
+├── PokemonApplication.java
+├── model
+│   ├── TipoPokemon.java
+│   ├── Entrenador.java
+│   ├── Pokemon.java
+│   └── Captura.java
+├── dto
+│   ├── CapturaRequestDto.java
+│   └── CapturaResponseDto.java
+├── exception
+│   ├── RecursoNoEncontradoException.java
+│   └── LimiteCapturasException.java
+├── repository
+│   ├── EntrenadorRepository.java
+│   ├── PokemonRepository.java
+│   └── CapturaRepository.java
+├── service
+│   ├── PokemonService.java
+│   └── CapturaService.java
+└── controller
+    ├── PokemonController.java
+    └── CapturaController.java
+```
+
+Los entrenadores y los Pokémon se insertan desde phpMyAdmin, así que no necesitan servicio ni controlador propios. `EntrenadorRepository` sí hace falta: `CapturaService` lo usa para buscar al entrenador.
+
+En los fragmentos de código se omiten las líneas `package` e `import`.
+
+##### application.properties
+
+```properties
+spring.application.name=pokemon
+
+spring.datasource.url=jdbc:mariadb://localhost:3306/pokemon_db?createDatabaseIfNotExist=true
+spring.datasource.username=root
+spring.datasource.password=
+spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
+
+spring.jpa.show-sql=true
+spring.jpa.hibernate.ddl-auto=update
+
+spring.mvc.problemdetails.enabled=true
+```
+
+##### Entidades
+
+```java
+public enum TipoPokemon {
+    ELECTRICO, AGUA, FUEGO
+}
+```
+
+```java
+@Entity
+@Table(name = "entrenadores")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Entrenador {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false, unique = true, length = 50)
+    private String nombre;
+
+    @NotBlank(message = "El pueblo natal es obligatorio")
+    @Column(nullable = false, length = 50)
+    private String puebloNatal;
+}
+```
+
+```java
+@Entity
+@Table(name = "pokemon")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Pokemon {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false, length = 50)
+    private String nombre;
+
+    @NotNull(message = "El tipo es obligatorio")
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TipoPokemon tipo;
+}
+```
+
+`Captura` es el lado propietario de las dos relaciones. Como `Entrenador` y `Pokemon` no tienen la lista de capturas, las relaciones son unidireccionales y no hay bucles al convertir a JSON.
+
+```java
+@Entity
+@Table(name = "capturas")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Captura {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotNull(message = "La fecha de captura es obligatoria")
+    @PastOrPresent(message = "La fecha de captura no puede ser futura")
+    @Column(nullable = false)
+    private LocalDateTime fechaCaptura;
+
+    @Column(length = 50)
+    private String mote;                 // opcional: puede ser null
+
+    @ManyToOne
+    @JoinColumn(name = "entrenador_id", nullable = false)
+    private Entrenador entrenador;
+
+    @ManyToOne
+    @JoinColumn(name = "pokemon_id", nullable = false)
+    private Pokemon pokemon;
+}
+```
+
+##### DTOs
+
+```java
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class CapturaRequestDto {
+
+    @NotNull(message = "El entrenador es obligatorio")
+    private Long entrenadorId;
+
+    @NotNull(message = "El Pokémon es obligatorio")
+    private Long pokemonId;
+
+    private String mote;
+}
+```
+
+```java
+@Getter
+@AllArgsConstructor
+public class CapturaResponseDto {
+
+    private Long id;
+    private String nombreEntrenador;
+    private String nombrePokemon;
+    private LocalDateTime fechaCaptura;
+    private String mote;
+}
+```
+
+##### Excepciones
+
+```java
+public class RecursoNoEncontradoException extends ResponseStatusException {
+    public RecursoNoEncontradoException(String mensaje) {
+        super(HttpStatus.NOT_FOUND, mensaje);
+    }
+}
+```
+
+```java
+public class LimiteCapturasException extends ResponseStatusException {
+    public LimiteCapturasException(String mensaje) {
+        super(HttpStatus.BAD_REQUEST, mensaje);
+    }
+}
+```
+
+##### Repositorios
+
+```java
+@Repository
+public interface EntrenadorRepository extends JpaRepository<Entrenador, Long> {
+}
+```
+
+```java
+@Repository
+public interface PokemonRepository extends JpaRepository<Pokemon, Long> {
+
+    // Pokémon de un tipo
+    List<Pokemon> findByTipo(TipoPokemon tipo);
+}
+```
+
+Las dos consultas de `CapturaRepository` recorren la relación con `EntrenadorId`. Un método que empieza por `countBy` devuelve un `long` con el número de filas que cumplen la condición.
+
+```java
+@Repository
+public interface CapturaRepository extends JpaRepository<Captura, Long> {
+
+    // Capturas de un entrenador
+    List<Captura> findByEntrenadorId(Long entrenadorId);
+
+    // Número de capturas de un entrenador
+    long countByEntrenadorId(Long entrenadorId);
+}
+```
+
+##### Servicios
+
+```java
+@Service
+public class PokemonService {
+
+    @Autowired
+    private PokemonRepository pokemonRepository;
+
+    public List<Pokemon> buscarPorTipo(TipoPokemon tipo) {
+        return pokemonRepository.findByTipo(tipo);
+    }
+}
+```
+
+El límite de 6 capturas se guarda en una constante, así se cambia en un solo sitio. `registrarCaptura` solo guarda una entidad, así que no necesita `@Transactional`.
+
+```java
+@Service
+public class CapturaService {
+
+    private static final int MAX_CAPTURAS = 6;
+
+    @Autowired
+    private CapturaRepository capturaRepository;
+
+    @Autowired
+    private EntrenadorRepository entrenadorRepository;
+
+    @Autowired
+    private PokemonRepository pokemonRepository;
+
+    public CapturaResponseDto registrarCaptura(CapturaRequestDto datos) {
+        Entrenador entrenador = entrenadorRepository.findById(datos.getEntrenadorId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el entrenador " + datos.getEntrenadorId()));
+
+        Pokemon pokemon = pokemonRepository.findById(datos.getPokemonId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el Pokémon " + datos.getPokemonId()));
+
+        if (capturaRepository.countByEntrenadorId(entrenador.getId()) >= MAX_CAPTURAS) {
+            throw new LimiteCapturasException("El entrenador " + entrenador.getNombre()
+                    + " ya tiene " + MAX_CAPTURAS + " capturas");
+        }
+
+        Captura captura = new Captura();
+        captura.setEntrenador(entrenador);
+        captura.setPokemon(pokemon);
+        captura.setMote(datos.getMote());
+        captura.setFechaCaptura(LocalDateTime.now());
+
+        return convertirADto(capturaRepository.save(captura));
+    }
+
+    public List<CapturaResponseDto> capturasDeEntrenador(Long entrenadorId) {
+        comprobarEntrenador(entrenadorId);
+
+        List<CapturaResponseDto> resultado = new ArrayList<>();
+        for (Captura captura : capturaRepository.findByEntrenadorId(entrenadorId)) {
+            resultado.add(convertirADto(captura));
+        }
+        return resultado;
+    }
+
+    public long totalCapturas(Long entrenadorId) {
+        comprobarEntrenador(entrenadorId);
+        return capturaRepository.countByEntrenadorId(entrenadorId);
+    }
+
+    private void comprobarEntrenador(Long entrenadorId) {
+        if (!entrenadorRepository.existsById(entrenadorId)) {
+            throw new RecursoNoEncontradoException("No existe el entrenador " + entrenadorId);
+        }
+    }
+
+    private CapturaResponseDto convertirADto(Captura captura) {
+        return new CapturaResponseDto(
+                captura.getId(),
+                captura.getEntrenador().getNombre(),
+                captura.getPokemon().getNombre(),
+                captura.getFechaCaptura(),
+                captura.getMote());
+    }
+}
+```
+
+##### Controladores
+
+Spring convierte el texto de la URL en el valor del `enum`: `/api/pokemon/tipo/AGUA` llega como `TipoPokemon.AGUA`. Si el texto no coincide con ningún valor (`/tipo/PLANTA`), responde `400 Bad Request` sin llegar a ejecutar el método.
+
+```java
+@RestController
+@RequestMapping("/api/pokemon")
+public class PokemonController {
+
+    @Autowired
+    private PokemonService pokemonService;
+
+    @GetMapping("/tipo/{tipo}")
+    public ResponseEntity<List<Pokemon>> porTipo(@PathVariable TipoPokemon tipo) {
+        return ResponseEntity.ok(pokemonService.buscarPorTipo(tipo));
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/capturas")
+public class CapturaController {
+
+    @Autowired
+    private CapturaService capturaService;
+
+    @PostMapping
+    public ResponseEntity<CapturaResponseDto> registrar(@Valid @RequestBody CapturaRequestDto datos) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(capturaService.registrarCaptura(datos));
+    }
+
+    @GetMapping("/entrenador/{id}")
+    public ResponseEntity<List<CapturaResponseDto>> deEntrenador(@PathVariable Long id) {
+        return ResponseEntity.ok(capturaService.capturasDeEntrenador(id));
+    }
+
+    @GetMapping("/entrenador/{id}/total")
+    public ResponseEntity<Long> total(@PathVariable Long id) {
+        return ResponseEntity.ok(capturaService.totalCapturas(id));
+    }
+}
+```
+
+##### Datos de prueba
+
+Al arrancar la aplicación por primera vez, Hibernate crea las tablas. Después se insertan los datos desde la pestaña SQL de phpMyAdmin. Los atributos en *camelCase* se guardan en columnas con guion bajo (`puebloNatal` → `pueblo_natal`) y el `enum` se guarda como texto:
+
+```sql
+INSERT INTO entrenadores (nombre, pueblo_natal) VALUES
+('Ash', 'Pueblo Paleta'),
+('Misty', 'Ciudad Celeste');
+
+INSERT INTO pokemon (nombre, tipo) VALUES
+('Pikachu', 'ELECTRICO'),
+('Squirtle', 'AGUA'),
+('Charmander', 'FUEGO');
+```
+
+#### Prueba con Postman
+
+1. `POST /api/capturas` con `{"entrenadorId": 1, "pokemonId": 1, "mote": "Chispitas"}` → `201`:
+
+    ```json
+    {
+      "id": 1,
+      "nombreEntrenador": "Ash",
+      "nombrePokemon": "Pikachu",
+      "fechaCaptura": "2026-12-02T10:15:42.318204",
+      "mote": "Chispitas"
+    }
+    ```
+
+2. El mismo `POST` sin `mote` → `201` con `"mote": null`.
+3. Repetir hasta llegar a 6 capturas de Ash. La séptima → `400` con «El entrenador Ash ya tiene 6 capturas».
+4. `GET /api/capturas/entrenador/1` → las 6 capturas. `GET /api/capturas/entrenador/1/total` → `6`.
+5. `GET /api/pokemon/tipo/AGUA` → Squirtle. `GET /api/pokemon/tipo/PLANTA` → `400`.
+6. `POST /api/capturas` con `"entrenadorId": 99` → `404` con «No existe el entrenador 99».
+
+### Simulacro 3 (resuelto): pedidos de un supermercado
 
 Aplicación para gestionar los pedidos de productos de un supermercado y su stock.
 
 <img src="assets/img/sim3-er-supermercado.svg" alt="Modelo E/R del simulacro 3: Categoria, Producto y Pedido" width="100%">
 
-#### 1. Entidades
+#### Enunciado
+
+##### 1. Entidades
 
 | Entidad | Atributos |
 |---|---|
@@ -1988,14 +2812,14 @@ Cada producto pertenece a una categoría y cada pedido es de un producto. Basta 
 
 Las categorías y los productos pueden insertarse directamente desde phpMyAdmin.
 
-#### 2. DTOs
+##### 2. DTOs
 
 | DTO | Uso | Campos |
 |---|---|---|
 | `PedidoRequestDto` | Entrada del `POST` de pedidos | `productoId`, `cantidad` |
 | `PedidoResponseDto` | Salida de los pedidos | `id`, `nombreProducto`, `cantidad`, `coste`, `estado`, `fecha` |
 
-#### 3. Registro de un pedido
+##### 3. Registro de un pedido
 
 El método `registrarPedido` de `PedidoService`:
 
@@ -2004,7 +2828,7 @@ El método `registrarPedido` de `PedidoService`:
 3. Calcula el coste como `cantidad × precio`. Si la categoría del producto requiere refrigeración, se suma un 15 %.
 4. Guarda el pedido con la fecha actual y el estado `SOLICITADO`, sin modificar el stock.
 
-#### 4. Recepción de un pedido
+##### 4. Recepción de un pedido
 
 El método `recibirPedido` de `PedidoService`:
 
@@ -2016,12 +2840,12 @@ Como modifica dos entidades (el pedido y el producto), el método debe ser `@Tra
 
 Las tres excepciones heredan de `ResponseStatusException`.
 
-#### 5. Consultas personalizadas
+##### 5. Consultas personalizadas
 
 - En `ProductoRepository`: obtener los 3 productos con menos stock.
 - En `PedidoRepository`: buscar los pedidos de un estado.
 
-#### 6. Endpoints
+##### 6. Endpoints
 
 | Método | URL | Descripción | Respuesta |
 |---|---|---|---|
@@ -2029,6 +2853,419 @@ Las tres excepciones heredan de `ResponseStatusException`.
 | `PUT` | `/api/pedidos/{id}/recepcion` | Marca el pedido como recibido y actualiza el stock | `200 OK` con `PedidoResponseDto` |
 | `GET` | `/api/pedidos?estado=SOLICITADO` | Pedidos de un estado | `200 OK` con `[PedidoResponseDto]` |
 | `GET` | `/api/productos/reposicion` | Los 3 productos con menos stock | `200 OK` con `[Producto]` |
+
+#### Solución
+
+Estructura de paquetes:
+
+```text
+com.example.supermercado
+├── SupermercadoApplication.java
+├── model
+│   ├── EstadoPedido.java
+│   ├── Categoria.java
+│   ├── Producto.java
+│   └── Pedido.java
+├── dto
+│   ├── PedidoRequestDto.java
+│   └── PedidoResponseDto.java
+├── exception
+│   ├── RecursoNoEncontradoException.java
+│   ├── ExcesoStockException.java
+│   └── PedidoYaRecibidoException.java
+├── repository
+│   ├── CategoriaRepository.java
+│   ├── ProductoRepository.java
+│   └── PedidoRepository.java
+├── service
+│   ├── ProductoService.java
+│   └── PedidoService.java
+└── controller
+    ├── ProductoController.java
+    └── PedidoController.java
+```
+
+En los fragmentos de código se omiten las líneas `package` e `import`.
+
+##### application.properties
+
+```properties
+spring.application.name=supermercado
+
+spring.datasource.url=jdbc:mariadb://localhost:3306/supermercado_db?createDatabaseIfNotExist=true
+spring.datasource.username=root
+spring.datasource.password=
+spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
+
+spring.jpa.show-sql=true
+spring.jpa.hibernate.ddl-auto=update
+
+spring.mvc.problemdetails.enabled=true
+```
+
+##### Entidades
+
+Los importes (`precio` y `coste`) son `BigDecimal`, como se vio en [5.1](#precision-y-scale).
+
+```java
+public enum EstadoPedido {
+    SOLICITADO, RECIBIDO
+}
+```
+
+```java
+@Entity
+@Table(name = "categorias")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Categoria {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false, unique = true, length = 50)
+    private String nombre;
+
+    @NotNull(message = "Hay que indicar si requiere refrigeración")
+    @Column(nullable = false)
+    private Boolean requiereRefrigeracion;
+}
+```
+
+```java
+@Entity
+@Table(name = "productos")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Producto {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false, length = 100)
+    private String nombre;
+
+    @NotNull(message = "El stock es obligatorio")
+    @Min(value = 0, message = "El stock no puede ser negativo")
+    @Column(nullable = false)
+    private Integer stock;
+
+    @NotNull(message = "El precio es obligatorio")
+    @Positive(message = "El precio debe ser positivo")
+    @Column(nullable = false, precision = 10, scale = 2)
+    private BigDecimal precio;
+
+    @ManyToOne
+    @JoinColumn(name = "categoria_id", nullable = false)
+    private Categoria categoria;
+}
+```
+
+```java
+@Entity
+@Table(name = "pedidos")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Pedido {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private LocalDate fecha;
+
+    @NotNull(message = "La cantidad es obligatoria")
+    @Positive(message = "La cantidad debe ser mayor que 0")
+    @Column(nullable = false)
+    private Integer cantidad;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal coste;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private EstadoPedido estado;
+
+    @ManyToOne
+    @JoinColumn(name = "producto_id", nullable = false)
+    private Producto producto;
+}
+```
+
+##### DTOs
+
+```java
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class PedidoRequestDto {
+
+    @NotNull(message = "El producto es obligatorio")
+    private Long productoId;
+
+    @NotNull(message = "La cantidad es obligatoria")
+    @Positive(message = "La cantidad debe ser mayor que 0")
+    private Integer cantidad;
+}
+```
+
+```java
+@Getter
+@AllArgsConstructor
+public class PedidoResponseDto {
+
+    private Long id;
+    private String nombreProducto;
+    private Integer cantidad;
+    private BigDecimal coste;
+    private EstadoPedido estado;
+    private LocalDate fecha;
+}
+```
+
+##### Excepciones
+
+En Spring Boot 4, el código `422` se llama `HttpStatus.UNPROCESSABLE_CONTENT` (en versiones anteriores, `UNPROCESSABLE_ENTITY`).
+
+```java
+public class RecursoNoEncontradoException extends ResponseStatusException {
+    public RecursoNoEncontradoException(String mensaje) {
+        super(HttpStatus.NOT_FOUND, mensaje);
+    }
+}
+```
+
+```java
+public class ExcesoStockException extends ResponseStatusException {
+    public ExcesoStockException(String mensaje) {
+        super(HttpStatus.UNPROCESSABLE_CONTENT, mensaje);
+    }
+}
+```
+
+```java
+public class PedidoYaRecibidoException extends ResponseStatusException {
+    public PedidoYaRecibidoException(String mensaje) {
+        super(HttpStatus.CONFLICT, mensaje);
+    }
+}
+```
+
+##### Repositorios
+
+`CategoriaRepository` no lo usa ningún servicio, pero se crea igualmente para tener disponible el CRUD de categorías.
+
+```java
+@Repository
+public interface CategoriaRepository extends JpaRepository<Categoria, Long> {
+}
+```
+
+```java
+@Repository
+public interface ProductoRepository extends JpaRepository<Producto, Long> {
+
+    // Los 3 productos con menos stock
+    List<Producto> findTop3ByOrderByStockAsc();
+}
+```
+
+```java
+@Repository
+public interface PedidoRepository extends JpaRepository<Pedido, Long> {
+
+    // Pedidos de un estado
+    List<Pedido> findByEstado(EstadoPedido estado);
+}
+```
+
+##### Servicios
+
+```java
+@Service
+public class ProductoService {
+
+    @Autowired
+    private ProductoRepository productoRepository;
+
+    public List<Producto> paraReponer() {
+        return productoRepository.findTop3ByOrderByStockAsc();
+    }
+}
+```
+
+Con `BigDecimal` no se pueden usar `*` ni `+`: se usan sus métodos `multiply` y `add`. `setScale(2, RoundingMode.HALF_UP)` redondea el resultado a dos decimales.
+
+```java
+@Service
+public class PedidoService {
+
+    private static final int STOCK_MAXIMO = 10_000;
+    private static final BigDecimal RECARGO_REFRIGERACION = new BigDecimal("1.15");
+
+    @Autowired
+    private PedidoRepository pedidoRepository;
+
+    @Autowired
+    private ProductoRepository productoRepository;
+
+    public PedidoResponseDto registrarPedido(PedidoRequestDto datos) {
+        Producto producto = productoRepository.findById(datos.getProductoId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el producto " + datos.getProductoId()));
+
+        if (producto.getStock() + datos.getCantidad() > STOCK_MAXIMO) {
+            throw new ExcesoStockException("Con este pedido, el stock de " + producto.getNombre()
+                    + " superaría las " + STOCK_MAXIMO + " unidades");
+        }
+
+        // coste = cantidad × precio (+15 % si requiere refrigeración)
+        BigDecimal coste = producto.getPrecio().multiply(BigDecimal.valueOf(datos.getCantidad()));
+        if (producto.getCategoria().getRequiereRefrigeracion()) {
+            coste = coste.multiply(RECARGO_REFRIGERACION);
+        }
+        coste = coste.setScale(2, RoundingMode.HALF_UP);
+
+        Pedido pedido = new Pedido();
+        pedido.setProducto(producto);
+        pedido.setCantidad(datos.getCantidad());
+        pedido.setCoste(coste);
+        pedido.setFecha(LocalDate.now());
+        pedido.setEstado(EstadoPedido.SOLICITADO);   // el stock no cambia hasta recibirlo
+
+        return convertirADto(pedidoRepository.save(pedido));
+    }
+
+    // Modifica dos entidades (pedido y producto): todo o nada
+    @Transactional
+    public PedidoResponseDto recibirPedido(Long pedidoId) {
+        Pedido pedido = pedidoRepository.findById(pedidoId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el pedido " + pedidoId));
+
+        if (pedido.getEstado() == EstadoPedido.RECIBIDO) {
+            throw new PedidoYaRecibidoException("El pedido " + pedidoId + " ya se había recibido");
+        }
+
+        pedido.setEstado(EstadoPedido.RECIBIDO);
+        pedidoRepository.save(pedido);
+
+        Producto producto = pedido.getProducto();
+        producto.setStock(producto.getStock() + pedido.getCantidad());
+        productoRepository.save(producto);
+
+        return convertirADto(pedido);
+    }
+
+    public List<PedidoResponseDto> pedidosPorEstado(EstadoPedido estado) {
+        List<PedidoResponseDto> resultado = new ArrayList<>();
+        for (Pedido pedido : pedidoRepository.findByEstado(estado)) {
+            resultado.add(convertirADto(pedido));
+        }
+        return resultado;
+    }
+
+    private PedidoResponseDto convertirADto(Pedido pedido) {
+        return new PedidoResponseDto(
+                pedido.getId(),
+                pedido.getProducto().getNombre(),
+                pedido.getCantidad(),
+                pedido.getCoste(),
+                pedido.getEstado(),
+                pedido.getFecha());
+    }
+}
+```
+
+##### Controladores
+
+```java
+@RestController
+@RequestMapping("/api/productos")
+public class ProductoController {
+
+    @Autowired
+    private ProductoService productoService;
+
+    @GetMapping("/reposicion")
+    public ResponseEntity<List<Producto>> reposicion() {
+        return ResponseEntity.ok(productoService.paraReponer());
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/pedidos")
+public class PedidoController {
+
+    @Autowired
+    private PedidoService pedidoService;
+
+    @PostMapping
+    public ResponseEntity<PedidoResponseDto> registrar(@Valid @RequestBody PedidoRequestDto datos) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(pedidoService.registrarPedido(datos));
+    }
+
+    @PutMapping("/{id}/recepcion")
+    public ResponseEntity<PedidoResponseDto> recibir(@PathVariable Long id) {
+        return ResponseEntity.ok(pedidoService.recibirPedido(id));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<PedidoResponseDto>> porEstado(@RequestParam EstadoPedido estado) {
+        return ResponseEntity.ok(pedidoService.pedidosPorEstado(estado));
+    }
+}
+```
+
+##### Datos de prueba
+
+Una vez creadas las tablas, se insertan desde la pestaña SQL de phpMyAdmin. Los booleanos se escriben como `1` (verdadero) y `0` (falso):
+
+```sql
+INSERT INTO categorias (nombre, requiere_refrigeracion) VALUES
+('Lácteos', 1),
+('Droguería', 0);
+
+INSERT INTO productos (nombre, stock, precio, categoria_id) VALUES
+('Leche entera', 120, 0.95, 1),
+('Yogur natural', 40, 0.50, 1),
+('Detergente', 9990, 6.40, 2),
+('Lejía', 15, 1.20, 2);
+```
+
+#### Prueba con Postman
+
+1. `POST /api/pedidos` con `{"productoId": 1, "cantidad": 100}` → `201`. La leche requiere refrigeración: 100 × 0,95 = 95,00 + 15 % = 109,25:
+
+    ```json
+    {
+      "id": 1,
+      "nombreProducto": "Leche entera",
+      "cantidad": 100,
+      "coste": 109.25,
+      "estado": "SOLICITADO",
+      "fecha": "2026-12-02"
+    }
+    ```
+
+2. `POST /api/pedidos` con `{"productoId": 3, "cantidad": 20}` → `422`: 9.990 + 20 supera las 10.000 unidades.
+3. `POST /api/pedidos` con `{"productoId": 4, "cantidad": 10}` → `201` con `"coste": 12.00` (la lejía no lleva recargo).
+4. `PUT /api/pedidos/1/recepcion` → `200` con `"estado": "RECIBIDO"`; en phpMyAdmin, el stock de la leche pasa de 120 a 220. Repetirlo → `409`.
+5. `GET /api/pedidos?estado=SOLICITADO` → solo el pedido de lejía.
+6. `GET /api/productos/reposicion` → Lejía (15), Yogur natural (40) y Leche entera (220), cada uno con su categoría.
+7. `POST /api/pedidos` con `"cantidad": 0` → `400`. Con `"productoId": 99` → `404`.
 
 ### Simulacro 4 (resuelto): alquiler de bicicletas
 
@@ -2511,3 +3748,492 @@ Un flujo completo para comprobar la solución:
 6. `GET /api/bicicletas/disponibles?tipo=URBANA` → lista vacía.
 7. `PUT /api/alquileres/1/devolucion` → `200` con la `fechaFin` rellena. Repetirlo → `409` con «El alquiler 1 ya se devolvió».
 8. `GET /api/alquileres/usuario/1` → el alquiler, con los nombres en lugar de los objetos. Con un usuario que no existe → `404`.
+
+### Simulacro 5 (resuelto): actividades de un gimnasio
+
+Un gimnasio quiere gestionar las inscripciones de sus socios en las actividades dirigidas. Un socio puede apuntarse a varias actividades, y en cada actividad hay varios socios, hasta completar sus plazas.
+
+<img src="assets/img/sim5-er-gimnasio.svg" alt="Modelo E/R del simulacro 5: Socio y Actividad con una relación N:M" width="100%">
+
+#### Enunciado
+
+##### 1. Entidades
+
+| Entidad | Atributos |
+|---|---|
+| `Socio` | `id` (autogenerado), `nombre` (obligatorio, mínimo 3 caracteres), `email` (obligatorio, único y con formato de correo) |
+| `Actividad` | `id` (autogenerado), `nombre` (obligatorio y único), `intensidad` (`enum` con los valores `BAJA`, `MEDIA` y `ALTA`), `plazas` (entero entre 1 y 30) |
+
+La relación entre `Socio` y `Actividad` es N:M y bidireccional:
+
+- `Actividad` es el lado propietario: define con `@JoinTable` la tabla intermedia `actividades_socios`, con las columnas `actividad_id` y `socio_id`.
+- `Socio` es el lado inverso: tiene la lista de sus actividades con `mappedBy`.
+
+La tabla intermedia solo guarda las dos claves, así que no hace falta una tercera entidad.
+
+##### 2. DTOs
+
+| DTO | Uso | Campos |
+|---|---|---|
+| `SocioDto` | Salida de los socios | `id`, `nombre`, `email` |
+| `ActividadDto` | Salida de las actividades | `id`, `nombre`, `intensidad`, `plazas`, `plazasLibres` |
+
+`plazasLibres` no se guarda en la base de datos: se calcula como `plazas` menos el número de socios inscritos.
+
+Como la relación es bidireccional, los controladores nunca devuelven entidades, siempre DTOs. Para registrar socios y actividades se reciben las entidades con `@Valid`.
+
+##### 3. Lógica de negocio
+
+Inscribir a un socio en una actividad:
+
+1. Si la actividad o el socio no existen, lanza `RecursoNoEncontradoException` (`404`).
+2. Si el socio ya está inscrito en la actividad, lanza `SocioYaInscritoException` (`409`).
+3. Si la actividad no tiene plazas libres, lanza `ActividadCompletaException` (`409`).
+4. Añade el socio a la actividad y devuelve el `ActividadDto` con las plazas libres actualizadas.
+
+Dar de baja a un socio de una actividad:
+
+1. Si la actividad o el socio no existen, lanza `RecursoNoEncontradoException` (`404`).
+2. Si el socio no está inscrito en la actividad, lanza también `RecursoNoEncontradoException` (`404`).
+3. Quita al socio de la actividad.
+
+Las tres excepciones heredan de `ResponseStatusException`.
+
+##### 4. Consultas personalizadas
+
+- En `ActividadRepository`: actividades de una intensidad, ordenadas por nombre.
+- En `ActividadRepository`: actividades que todavía tienen plazas libres, con `@Query` y JPQL. Pista: en JPQL, `SIZE(a.socios)` devuelve el número de elementos de la colección `socios`.
+
+##### 5. Endpoints
+
+| Método | URL | Descripción | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/socios` | Registra un socio | `201 Created` con `SocioDto` |
+| `GET` | `/api/socios/{id}/actividades` | Actividades en las que está inscrito un socio | `200 OK` con `[ActividadDto]` |
+| `POST` | `/api/actividades` | Registra una actividad | `201 Created` con `ActividadDto` |
+| `GET` | `/api/actividades?intensidad=ALTA` | Actividades de una intensidad | `200 OK` con `[ActividadDto]` |
+| `GET` | `/api/actividades/libres` | Actividades con plazas libres | `200 OK` con `[ActividadDto]` |
+| `GET` | `/api/actividades/{id}/socios` | Socios inscritos en una actividad | `200 OK` con `[SocioDto]` |
+| `POST` | `/api/actividades/{id}/socios/{socioId}` | Inscribe a un socio en una actividad | `200 OK` con `ActividadDto` |
+| `DELETE` | `/api/actividades/{id}/socios/{socioId}` | Da de baja a un socio de una actividad | `204 No Content` |
+
+#### Solución
+
+Estructura de paquetes:
+
+```text
+com.example.gimnasio
+├── GimnasioApplication.java
+├── model
+│   ├── Intensidad.java
+│   ├── Socio.java
+│   └── Actividad.java
+├── dto
+│   ├── SocioDto.java
+│   └── ActividadDto.java
+├── exception
+│   ├── RecursoNoEncontradoException.java
+│   ├── SocioYaInscritoException.java
+│   └── ActividadCompletaException.java
+├── repository
+│   ├── SocioRepository.java
+│   └── ActividadRepository.java
+├── service
+│   ├── SocioService.java
+│   └── ActividadService.java
+└── controller
+    ├── SocioController.java
+    └── ActividadController.java
+```
+
+En los fragmentos de código se omiten las líneas `package` e `import`.
+
+##### application.properties
+
+```properties
+spring.application.name=gimnasio
+
+spring.datasource.url=jdbc:mariadb://localhost:3306/gimnasio_db?createDatabaseIfNotExist=true
+spring.datasource.username=root
+spring.datasource.password=
+spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
+
+spring.jpa.show-sql=true
+spring.jpa.hibernate.ddl-auto=update
+
+spring.mvc.problemdetails.enabled=true
+```
+
+##### Entidades
+
+```java
+public enum Intensidad {
+    BAJA, MEDIA, ALTA
+}
+```
+
+`Socio` es el lado inverso: `mappedBy = "socios"` indica que la tabla intermedia ya está definida en el atributo `socios` de `Actividad`.
+
+```java
+@Entity
+@Table(name = "socios")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Socio {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Size(min = 3, message = "El nombre debe tener al menos 3 caracteres")
+    @Column(nullable = false, length = 100)
+    private String nombre;
+
+    @NotBlank(message = "El email es obligatorio")
+    @Email(message = "El email no tiene un formato válido")
+    @Column(nullable = false, unique = true)
+    private String email;
+
+    @ManyToMany(mappedBy = "socios")
+    private List<Actividad> actividades = new ArrayList<>();
+}
+```
+
+`Actividad` es el lado propietario: con `@JoinTable`, Hibernate crea la tabla `actividades_socios` con dos claves foráneas, `actividad_id` (hacia `actividades`) y `socio_id` (hacia `socios`).
+
+```java
+@Entity
+@Table(name = "actividades")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Actividad {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false, unique = true, length = 100)
+    private String nombre;
+
+    @NotNull(message = "La intensidad es obligatoria")
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    private Intensidad intensidad;
+
+    @NotNull(message = "Las plazas son obligatorias")
+    @Min(value = 1, message = "Debe haber al menos 1 plaza")
+    @Max(value = 30, message = "No puede haber más de 30 plazas")
+    @Column(nullable = false)
+    private Integer plazas;
+
+    @ManyToMany
+    @JoinTable(
+        name = "actividades_socios",                           // tabla intermedia
+        joinColumns = @JoinColumn(name = "actividad_id"),       // FK de esta clase
+        inverseJoinColumns = @JoinColumn(name = "socio_id")     // FK de la otra clase
+    )
+    private List<Socio> socios = new ArrayList<>();
+}
+```
+
+##### DTOs
+
+Cada DTO tiene un constructor que recibe la entidad. Así la conversión se escribe una sola vez y la pueden usar los dos servicios (`SocioService` también devuelve actividades).
+
+```java
+@Getter
+@AllArgsConstructor
+public class SocioDto {
+
+    private Long id;
+    private String nombre;
+    private String email;
+
+    public SocioDto(Socio socio) {
+        this(socio.getId(), socio.getNombre(), socio.getEmail());
+    }
+}
+```
+
+```java
+@Getter
+@AllArgsConstructor
+public class ActividadDto {
+
+    private Long id;
+    private String nombre;
+    private Intensidad intensidad;
+    private Integer plazas;
+    private Integer plazasLibres;
+
+    public ActividadDto(Actividad actividad) {
+        this(actividad.getId(),
+             actividad.getNombre(),
+             actividad.getIntensidad(),
+             actividad.getPlazas(),
+             actividad.getPlazas() - actividad.getSocios().size());   // se calcula, no se guarda
+    }
+}
+```
+
+##### Excepciones
+
+```java
+public class RecursoNoEncontradoException extends ResponseStatusException {
+    public RecursoNoEncontradoException(String mensaje) {
+        super(HttpStatus.NOT_FOUND, mensaje);
+    }
+}
+```
+
+```java
+public class SocioYaInscritoException extends ResponseStatusException {
+    public SocioYaInscritoException(String mensaje) {
+        super(HttpStatus.CONFLICT, mensaje);
+    }
+}
+```
+
+```java
+public class ActividadCompletaException extends ResponseStatusException {
+    public ActividadCompletaException(String mensaje) {
+        super(HttpStatus.CONFLICT, mensaje);
+    }
+}
+```
+
+##### Repositorios
+
+```java
+@Repository
+public interface SocioRepository extends JpaRepository<Socio, Long> {
+}
+```
+
+La condición «tiene plazas libres» compara el tamaño de una colección con un atributo, y eso no se puede expresar con el nombre de un método. Por eso se usa `@Query` con JPQL:
+
+```java
+@Repository
+public interface ActividadRepository extends JpaRepository<Actividad, Long> {
+
+    // Actividades de una intensidad, ordenadas por nombre
+    List<Actividad> findByIntensidadOrderByNombreAsc(Intensidad intensidad);
+
+    // Actividades con menos socios inscritos que plazas
+    @Query("SELECT a FROM Actividad a WHERE SIZE(a.socios) < a.plazas ORDER BY a.nombre")
+    List<Actividad> buscarConPlazasLibres();
+}
+```
+
+##### Servicios
+
+`actividadesDeSocio` recorre la relación desde el lado inverso (`socio.getActividades()`): el lado inverso sirve para leer la relación.
+
+```java
+@Service
+public class SocioService {
+
+    @Autowired
+    private SocioRepository socioRepository;
+
+    public SocioDto crear(Socio socio) {
+        return new SocioDto(socioRepository.save(socio));
+    }
+
+    public List<ActividadDto> actividadesDeSocio(Long socioId) {
+        Socio socio = socioRepository.findById(socioId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el socio " + socioId));
+
+        List<ActividadDto> resultado = new ArrayList<>();
+        for (Actividad actividad : socio.getActividades()) {
+            resultado.add(new ActividadDto(actividad));
+        }
+        return resultado;
+    }
+}
+```
+
+Tres detalles importantes de `ActividadService`:
+
+- **Solo cuenta el lado propietario.** Para inscribir o dar de baja se modifica `actividad.getSocios()`. Hibernate inserta o borra la fila de `actividades_socios` al guardar la actividad. Si solo se modificara `socio.getActividades()` (lado inverso), no se guardaría nada en la base de datos.
+- **`contains` y `remove` funcionan con el socio buscado.** Dentro de una misma transacción, JPA devuelve siempre el mismo objeto para el mismo `id`, así que el socio de `findById` es el mismo objeto que está en la lista de la actividad.
+- **Colecciones `LAZY`.** `@ManyToMany` se carga de forma perezosa: la lista de socios se consulta al acceder a ella. Spring Boot mantiene abierta la sesión con la base de datos durante toda la petición, así que también funciona en los métodos sin `@Transactional`.
+
+```java
+@Service
+public class ActividadService {
+
+    @Autowired
+    private ActividadRepository actividadRepository;
+
+    @Autowired
+    private SocioRepository socioRepository;
+
+    public ActividadDto crear(Actividad actividad) {
+        return new ActividadDto(actividadRepository.save(actividad));
+    }
+
+    public List<ActividadDto> porIntensidad(Intensidad intensidad) {
+        return convertirADtos(actividadRepository.findByIntensidadOrderByNombreAsc(intensidad));
+    }
+
+    public List<ActividadDto> conPlazasLibres() {
+        return convertirADtos(actividadRepository.buscarConPlazasLibres());
+    }
+
+    public List<SocioDto> sociosDeActividad(Long actividadId) {
+        Actividad actividad = buscarActividad(actividadId);
+
+        List<SocioDto> resultado = new ArrayList<>();
+        for (Socio socio : actividad.getSocios()) {
+            resultado.add(new SocioDto(socio));
+        }
+        return resultado;
+    }
+
+    @Transactional
+    public ActividadDto inscribir(Long actividadId, Long socioId) {
+        Actividad actividad = buscarActividad(actividadId);
+        Socio socio = buscarSocio(socioId);
+
+        if (actividad.getSocios().contains(socio)) {
+            throw new SocioYaInscritoException("El socio " + socioId + " ya está inscrito en " + actividad.getNombre());
+        }
+
+        if (actividad.getSocios().size() >= actividad.getPlazas()) {
+            throw new ActividadCompletaException("La actividad " + actividad.getNombre() + " no tiene plazas libres");
+        }
+
+        actividad.getSocios().add(socio);      // lado propietario: inserta la fila en actividades_socios
+        actividadRepository.save(actividad);
+
+        return new ActividadDto(actividad);
+    }
+
+    @Transactional
+    public void darDeBaja(Long actividadId, Long socioId) {
+        Actividad actividad = buscarActividad(actividadId);
+        Socio socio = buscarSocio(socioId);
+
+        // remove devuelve false si el socio no estaba en la lista
+        if (!actividad.getSocios().remove(socio)) {
+            throw new RecursoNoEncontradoException("El socio " + socioId + " no está inscrito en " + actividad.getNombre());
+        }
+
+        actividadRepository.save(actividad);   // borra la fila de actividades_socios
+    }
+
+    private Actividad buscarActividad(Long id) {
+        return actividadRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe la actividad " + id));
+    }
+
+    private Socio buscarSocio(Long id) {
+        return socioRepository.findById(id)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el socio " + id));
+    }
+
+    private List<ActividadDto> convertirADtos(List<Actividad> actividades) {
+        List<ActividadDto> resultado = new ArrayList<>();
+        for (Actividad actividad : actividades) {
+            resultado.add(new ActividadDto(actividad));
+        }
+        return resultado;
+    }
+}
+```
+
+##### Controladores
+
+```java
+@RestController
+@RequestMapping("/api/socios")
+public class SocioController {
+
+    @Autowired
+    private SocioService socioService;
+
+    @PostMapping
+    public ResponseEntity<SocioDto> crear(@Valid @RequestBody Socio socio) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(socioService.crear(socio));
+    }
+
+    @GetMapping("/{id}/actividades")
+    public ResponseEntity<List<ActividadDto>> actividades(@PathVariable Long id) {
+        return ResponseEntity.ok(socioService.actividadesDeSocio(id));
+    }
+}
+```
+
+`/api/actividades` y `/api/actividades/libres` no entran en conflicto: Spring elige siempre la ruta más concreta.
+
+```java
+@RestController
+@RequestMapping("/api/actividades")
+public class ActividadController {
+
+    @Autowired
+    private ActividadService actividadService;
+
+    @PostMapping
+    public ResponseEntity<ActividadDto> crear(@Valid @RequestBody Actividad actividad) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(actividadService.crear(actividad));
+    }
+
+    @GetMapping
+    public ResponseEntity<List<ActividadDto>> porIntensidad(@RequestParam Intensidad intensidad) {
+        return ResponseEntity.ok(actividadService.porIntensidad(intensidad));
+    }
+
+    @GetMapping("/libres")
+    public ResponseEntity<List<ActividadDto>> libres() {
+        return ResponseEntity.ok(actividadService.conPlazasLibres());
+    }
+
+    @GetMapping("/{id}/socios")
+    public ResponseEntity<List<SocioDto>> socios(@PathVariable Long id) {
+        return ResponseEntity.ok(actividadService.sociosDeActividad(id));
+    }
+
+    @PostMapping("/{id}/socios/{socioId}")
+    public ResponseEntity<ActividadDto> inscribir(@PathVariable Long id, @PathVariable Long socioId) {
+        return ResponseEntity.ok(actividadService.inscribir(id, socioId));
+    }
+
+    @DeleteMapping("/{id}/socios/{socioId}")
+    public ResponseEntity<Void> darDeBaja(@PathVariable Long id, @PathVariable Long socioId) {
+        actividadService.darDeBaja(id, socioId);
+        return ResponseEntity.noContent().build();
+    }
+}
+```
+
+#### Prueba con Postman
+
+1. `POST /api/socios` con `{"nombre": "Ana López", "email": "ana@ejemplo.com"}` → `201`. Registrar también `{"nombre": "Luis Pérez", "email": "luis@ejemplo.com"}`. Con `"email": "ana"` → `400`.
+2. `POST /api/actividades` con `{"nombre": "Spinning", "intensidad": "ALTA", "plazas": 1}` → `201` con `"plazasLibres": 1`. Registrar también `{"nombre": "Yoga", "intensidad": "BAJA", "plazas": 20}`. Con `"plazas": 50` → `400`.
+3. `POST /api/actividades/1/socios/1` → `200`:
+
+    ```json
+    {
+      "id": 1,
+      "nombre": "Spinning",
+      "intensidad": "ALTA",
+      "plazas": 1,
+      "plazasLibres": 0
+    }
+    ```
+
+4. Repetir el mismo `POST` → `409` con «El socio 1 ya está inscrito en Spinning».
+5. `POST /api/actividades/1/socios/2` → `409` con «La actividad Spinning no tiene plazas libres».
+6. `GET /api/actividades/libres` → solo Yoga.
+7. `POST /api/actividades/2/socios/1` → `200`. `GET /api/socios/1/actividades` → Spinning y Yoga. `GET /api/actividades/1/socios` → Ana López.
+8. En phpMyAdmin, la tabla `actividades_socios` tiene dos filas: `(1, 1)` y `(2, 1)`.
+9. `DELETE /api/actividades/1/socios/1` → `204`, y la fila `(1, 1)` desaparece de `actividades_socios`. Repetirlo → `404` con «El socio 1 no está inscrito en Spinning».
+10. `GET /api/actividades?intensidad=ALTA` → Spinning, de nuevo con `"plazasLibres": 1`.
