@@ -21,12 +21,17 @@ description: "<strong>Módulo: </strong>Programación Web Avanzada <br> <strong>
     - [Actividad 1: catálogo de una biblioteca](#actividad-1-catálogo-de-una-biblioteca)
     - [Actividad 2: del modelo E/R a entidades](#actividad-2-del-modelo-er-a-entidades)
     - [Actividad 3: contratos con Lombok](#actividad-3-contratos-con-lombok)
-    - [Actividad 4: entidades completas de la tienda](#actividad-4-entidades-completas-de-la-tienda)
-    - [Actividad 5: repositorios, servicios y controladores CRUD](#actividad-5-repositorios-servicios-y-controladores-crud)
-    - [Actividad 6: nombres de Query Methods](#actividad-6-nombres-de-query-methods)
-    - [Actividad 7: consultas personalizadas de la tienda](#actividad-7-consultas-personalizadas-de-la-tienda)
-    - [Actividad 8: relaciones entre entidades](#actividad-8-relaciones-entre-entidades)
-    - [Actividad 9: relaciones de la tienda](#actividad-9-relaciones-de-la-tienda)
+    - [Actividad 4: artistas y canciones](#actividad-4-artistas-y-canciones)
+    - [Actividad 5: entidades completas de la tienda](#actividad-5-entidades-completas-de-la-tienda)
+    - [Actividad 6: repositorios, servicios y controladores CRUD](#actividad-6-repositorios-servicios-y-controladores-crud)
+    - [Actividad 7: nombres de Query Methods](#actividad-7-nombres-de-query-methods)
+    - [Actividad 8: consultas personalizadas de la tienda](#actividad-8-consultas-personalizadas-de-la-tienda)
+    - [Actividad 9: relaciones entre entidades](#actividad-9-relaciones-entre-entidades)
+    - [Actividad 10: relaciones de la tienda](#actividad-10-relaciones-de-la-tienda)
+12. [Simulacros de examen](#12-simulacros-de-examen)
+    - [Simulacro 1: citas médicas](#simulacro-1-citas-médicas)
+    - [Simulacro 2: capturas Pokémon](#simulacro-2-capturas-pokémon)
+    - [Simulacro 3: pedidos de un supermercado](#simulacro-3-pedidos-de-un-supermercado)
 
 ## 1. Introducción
 
@@ -1385,6 +1390,10 @@ public class Usuario {
 
 Cuando una relación es bidireccional y se devuelve la entidad en una API REST, Jackson entra en un bucle infinito al convertirla a JSON: el cliente tiene pedidos, cada pedido tiene su cliente, que tiene pedidos...
 
+Hay dos formas de evitarlo: marcar en las entidades qué atributos no se deben convertir a JSON, o no devolver las entidades y usar DTOs. La segunda es la recomendada.
+
+#### Opción 1: @JsonIgnoreProperties
+
 `@JsonIgnoreProperties` le indica a Jackson qué atributo no debe serializar en ese sentido:
 
 ```java
@@ -1415,17 +1424,170 @@ public class Pedido {
 }
 ```
 
-**Cuándo es necesario:**
+Es rápido, pero mezcla en la entidad dos cosas distintas: cómo se guardan los datos y cómo se muestran en la API. Además, la API devuelve siempre todos los atributos de la entidad.
 
-- Relaciones bidireccionales (ambas entidades se referencian mutuamente).
-- Cliente → pedidos y pedido → cliente.
-- Pedido → artículos y artículo → pedidos.
+#### Opción 2: DTOs
 
-**Cuándo no es necesario:**
+Como se vio en [Aplicaciones Spring Boot](aplicaciones.md), un DTO es una clase que contiene solo los datos que viajan por la API. Si el controlador devuelve DTOs en lugar de entidades, Jackson nunca ve las relaciones de las entidades y el bucle no puede producirse. Las entidades quedan limpias, sin anotaciones de Jackson.
 
-- Relaciones unidireccionales (solo una entidad referencia a la otra).
-- Cuando las entidades no se exponen directamente en la API.
-- Cuando se usan DTOs en lugar de entidades, que es la opción recomendada en proyectos reales.
+Partimos de las entidades `Cliente` y `Pedido` sin `@JsonIgnoreProperties` (con `@Getter` y `@Setter` de Lombok):
+
+```java
+@Entity
+@Getter
+@Setter
+public class Cliente {
+
+    @Id
+    private String dni;
+
+    private String nombre;
+
+    @OneToMany(mappedBy = "cliente")
+    private List<Pedido> pedidos = new ArrayList<>();
+}
+```
+
+```java
+@Entity
+@Getter
+@Setter
+public class Pedido {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private LocalDate fecha;
+
+    @ManyToOne
+    @JoinColumn(name = "cliente_dni", nullable = false)
+    private Cliente cliente;
+}
+```
+
+Se crean los DTOs con los datos que se quieren devolver en cada caso. Ninguno contiene una referencia que vuelva atrás: el pedido que va dentro del cliente no incluye el cliente, y el cliente que va dentro del pedido no incluye sus pedidos.
+
+```java
+// Pedido dentro de un cliente: sin el cliente
+@Getter
+@AllArgsConstructor
+public class PedidoResumenDto {
+    private Long id;
+    private LocalDate fecha;
+}
+```
+
+```java
+// Cliente con la lista de sus pedidos
+@Getter
+@AllArgsConstructor
+public class ClienteDto {
+    private String dni;
+    private String nombre;
+    private List<PedidoResumenDto> pedidos;
+}
+```
+
+```java
+// Pedido con los datos básicos de su cliente, sin la lista de pedidos
+@Getter
+@AllArgsConstructor
+public class PedidoDto {
+    private Long id;
+    private LocalDate fecha;
+    private String clienteDni;
+    private String clienteNombre;
+}
+```
+
+El servicio busca las entidades en el repositorio y las convierte en DTOs. Si no existen, `orElseThrow` lanza una excepción con el código `404 Not Found`:
+
+```java
+@Service
+public class ClienteService {
+
+    @Autowired
+    private ClienteRepository clienteRepository;
+
+    public ClienteDto buscarPorDni(String dni) {
+        Cliente cliente = clienteRepository.findById(dni)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el cliente " + dni));
+
+        List<PedidoResumenDto> pedidos = new ArrayList<>();
+        for (Pedido pedido : cliente.getPedidos()) {
+            pedidos.add(new PedidoResumenDto(pedido.getId(), pedido.getFecha()));
+        }
+
+        return new ClienteDto(cliente.getDni(), cliente.getNombre(), pedidos);
+    }
+}
+```
+
+```java
+@Service
+public class PedidoService {
+
+    @Autowired
+    private PedidoRepository pedidoRepository;
+
+    public PedidoDto buscarPorId(Long id) {
+        Pedido pedido = pedidoRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe el pedido " + id));
+
+        return new PedidoDto(
+                pedido.getId(),
+                pedido.getFecha(),
+                pedido.getCliente().getDni(),
+                pedido.getCliente().getNombre());
+    }
+}
+```
+
+El controlador recibe el servicio con `@Autowired` y devuelve los DTOs. No necesita comprobar si el cliente existe: si no existe, la excepción del servicio llega a Spring, que responde `404`:
+
+```java
+@RestController
+@RequestMapping("/api/clientes")
+public class ClienteController {
+
+    @Autowired
+    private ClienteService clienteService;
+
+    @GetMapping("/{dni}")
+    public ResponseEntity<ClienteDto> obtener(@PathVariable String dni) {
+        return ResponseEntity.ok(clienteService.buscarPorDni(dni));
+    }
+}
+```
+
+Las respuestas quedan así, sin bucles:
+
+```http
+GET /api/clientes/12345678A
+
+{
+  "dni": "12345678A",
+  "nombre": "Ana López",
+  "pedidos": [
+    { "id": 1, "fecha": "2026-11-20" },
+    { "id": 2, "fecha": "2026-11-28" }
+  ]
+}
+```
+
+```http
+GET /api/pedidos/1
+
+{
+  "id": 1,
+  "fecha": "2026-11-20",
+  "clienteDni": "12345678A",
+  "clienteNombre": "Ana López"
+}
+```
+
+Con DTOs, cada endpoint decide exactamente qué datos devuelve, y un cambio en las entidades no cambia la API.
 
 ### Resumen de conceptos clave
 
@@ -1487,7 +1649,69 @@ Crea la entidad `Contrato` utilizando Lombok para eliminar el código repetitivo
 | Categoría | `enum` | Lista cerrada: `NACIONAL`, `INTERNACIONAL`, `URGENTE` |
 | Aceptado | `Boolean` | Valor por defecto `false` |
 
-### Actividad 4: entidades completas de la tienda
+### Actividad 4: artistas y canciones
+
+Una aplicación de música necesita guardar artistas y sus canciones. Cada artista puede tener muchas canciones, y cada canción pertenece a un único artista (relación 1:N).
+
+#### Entidades
+
+Crea las dos entidades con Lombok (`@Getter`, `@Setter`, `@NoArgsConstructor` y `@AllArgsConstructor`):
+
+| Entidad | Atributos |
+|---|---|
+| `Artista` | `id` (autoincremental), `nombre` (obligatorio), `pais` |
+| `Cancion` | `id` (autoincremental), `titulo` (obligatorio), `duracion` (en segundos, número entero positivo) |
+
+Define la relación entre ellas:
+
+- En `Cancion`, el atributo `artista` con `@ManyToOne`. La columna de la clave foránea se llamará `artista_id` y no puede ser nula.
+- En `Artista`, la lista `canciones` con `@OneToMany` y `mappedBy`.
+
+#### Capas
+
+Crea `ArtistaRepository`, `CancionRepository`, `ArtistaService`, `CancionService`, `ArtistaController` y `CancionController`, cada capa inyectada en la siguiente con `@Autowired`.
+
+#### Consultas personalizadas
+
+Añade estos Query Methods a los repositorios:
+
+- En `ArtistaRepository`: buscar los artistas de un país, sin distinguir mayúsculas y minúsculas.
+- En `CancionRepository`: buscar las canciones que duren menos de un número de segundos dado.
+
+#### DTOs
+
+Las respuestas que incluyen la relación deben usar DTOs, para evitar el bucle infinito al convertir a JSON:
+
+- `CancionResumenDto`: `id`, `titulo` y `duracion`.
+- `ArtistaDto`: `id`, `nombre`, `pais` y la lista de sus canciones como `CancionResumenDto`.
+- `CancionDto`: `id`, `titulo`, `duracion` y `nombreArtista`.
+
+#### Endpoints
+
+| Método | Ruta | Resultado |
+|---|---|---|
+| `POST` | `/api/artistas` | Crea un artista |
+| `POST` | `/api/artistas/{id}/canciones` | Crea una canción del artista indicado. Si el artista no existe, `404 Not Found` |
+| `GET` | `/api/artistas/{id}` | Devuelve un `ArtistaDto` con sus canciones. Si no existe, `404 Not Found` |
+| `GET` | `/api/artistas?pais=España` | Devuelve los artistas de ese país |
+| `GET` | `/api/canciones/{id}` | Devuelve un `CancionDto`. Si no existe, `404 Not Found` |
+| `GET` | `/api/canciones/cortas?max=180` | Devuelve las canciones que duran menos de 180 segundos |
+
+Prueba todos los endpoints con Postman. Por ejemplo, `GET /api/artistas/1` debe devolver algo como:
+
+```json
+{
+  "id": 1,
+  "nombre": "Rosalía",
+  "pais": "España",
+  "canciones": [
+    { "id": 1, "titulo": "Malamente", "duracion": 150 },
+    { "id": 2, "titulo": "Despechá", "duracion": 157 }
+  ]
+}
+```
+
+### Actividad 5: entidades completas de la tienda
 
 Completa las entidades de la [Actividad 2](#actividad-2-del-modelo-er-a-entidades) con todas sus restricciones, usando Lombok.
 
@@ -1511,7 +1735,7 @@ Completa las entidades de la [Actividad 2](#actividad-2-del-modelo-er-a-entidade
 - **ID:** número autogenerado por el sistema.
 - **Fecha del pedido:** obligatoria. Una vez creado el pedido, no puede modificarse en la base de datos. No se permiten fechas futuras.
 - **Estado:** obligatorio. Solo puede tomar valores de una lista cerrada (por ejemplo: `PENDIENTE`, `ENVIADO`, `CANCELADO`).
-- **Relación con cliente:** cada pedido debe estar asociado a un cliente existente (*queda pendiente hasta la Actividad 9*).
+- **Relación con cliente:** cada pedido debe estar asociado a un cliente existente (*queda pendiente hasta la Actividad 10*).
 
 #### Línea de pedido
 
@@ -1519,7 +1743,7 @@ Completa las entidades de la [Actividad 2](#actividad-2-del-modelo-er-a-entidade
 - **Cantidad:** número entero obligatorio. Como mínimo se debe pedir 1 unidad.
 - **Precio de compra aplicado:** obligatorio, con 2 decimales y mayor que cero.
 
-### Actividad 5: repositorios, servicios y controladores CRUD
+### Actividad 6: repositorios, servicios y controladores CRUD
 
 Partiendo de las entidades de la actividad anterior, completa las tres capas de la aplicación:
 
@@ -1533,7 +1757,7 @@ Partiendo de las entidades de la actividad anterior, completa las tres capas de 
 - Cada controlador recibe su servicio con `@Autowired` y nunca usa el repositorio directamente.
 - Los controladores (`/api/clientes`, `/api/pedidos` y `/api/articulos`) deben permitir probar con Postman todas las operaciones. Usa `ResponseEntity` para devolver `201 Created`, `204 No Content` o `404 Not Found` cuando corresponda.
 
-### Actividad 6: nombres de Query Methods
+### Actividad 7: nombres de Query Methods
 
 Escribe la firma del método del repositorio para cada caso, sobre una entidad `Vehiculo` con los campos `marca`, `modelo`, `anio`, `precio` y `disponible`:
 
@@ -1542,7 +1766,7 @@ Escribe la firma del método del repositorio para cada caso, sobre una entidad `
 3. Buscar vehículos cuya marca empiece por «T» y estén disponibles.
 4. Contar cuántos vehículos cuestan menos de 10.000.
 
-### Actividad 7: consultas personalizadas de la tienda
+### Actividad 8: consultas personalizadas de la tienda
 
 Añade estas consultas a los repositorios de la tienda. Usa la forma que consideres más adecuada (Query Method, JPQL o SQL nativo). Para cada consulta, añade un método en el servicio correspondiente que la use y un endpoint en el controlador que llame a ese método, para poder probarla con Postman.
 
@@ -1570,7 +1794,7 @@ Añade estas consultas a los repositorios de la tienda. Usa la forma que conside
 - Buscar pedidos que no estén en estado `CANCELADO`.
 - Contar cuántos pedidos hay en un estado determinado.
 
-### Actividad 8: relaciones entre entidades
+### Actividad 9: relaciones entre entidades
 
 #### Ejercicio 1: uno a uno
 
@@ -1598,11 +1822,200 @@ En una universidad, un estudiante se matricula en muchas asignaturas, y cada asi
 - Las columnas de unión deben llamarse `estudiante_id` y `asignatura_id`.
 - Configura `Asignatura` como lado inverso.
 
-### Actividad 9: relaciones de la tienda
+### Actividad 10: relaciones de la tienda
 
-A partir del proyecto de la [Actividad 7](#actividad-7-consultas-personalizadas-de-la-tienda), define correctamente las relaciones entre las entidades del modelo E/R:
+A partir del proyecto de la [Actividad 8](#actividad-8-consultas-personalizadas-de-la-tienda), define correctamente las relaciones entre las entidades del modelo E/R:
 
 - **Cliente – Pedido (1:N):** cada pedido pertenece obligatoriamente a un cliente existente, y desde un cliente se pueden consultar sus pedidos.
 - **Pedido – Artículo (N:M con cantidad):** la relación se resuelve con la entidad `LineaPedido`, que tiene su propio ID y dos relaciones `@ManyToOne`: una hacia `Pedido` y otra hacia `Articulo`.
 
 Decide en cada relación qué `cascade` y qué `fetch` son adecuados, y evita los bucles infinitos al devolver JSON. Con esto el proyecto queda totalmente funcional y corresponde al modelo E/R trabajado.
+
+---
+
+## 12. Simulacros de examen
+
+Estos simulacros reúnen todo lo visto en la unidad: entidades con validaciones, relaciones, repositorios con consultas personalizadas, servicios, controladores, DTOs y excepciones. En todos ellos se trabaja con las tres capas (repositorio, servicio y controlador) inyectadas con `@Autowired`.
+
+### Simulacro 1: citas médicas
+
+Nombre de la base de datos: `citas_db`.
+
+<img src="assets/img/sim1-er-citas.svg" alt="Modelo E/R del simulacro 1: Paciente, Cita y Médico" width="100%">
+
+#### 1. Modelado de datos
+
+El sistema debe contar con tres entidades principales:
+
+Paciente
+
+- `id`: Long (PK, autogenerado)
+- `nombre`: String (no nulo, mínimo 3 caracteres)
+- `dni`: String (único, no nulo)
+- Relación: un paciente puede tener muchas citas.
+
+Médico
+
+- `id`: Long (PK, autogenerado)
+- `nombre`: String (no nulo)
+- `especialidad`: String (no nulo)
+- Relación: un médico puede tener muchas citas.
+
+Cita
+
+- `id`: Long (PK, autogenerado)
+- `fechaHora`: LocalDateTime (no nulo)
+- `motivo`: String
+- Validación: la fecha y hora de la cita deben ser posteriores al momento actual.
+
+#### 2. Repositorios
+
+Crear repositorios que extiendan de `JpaRepository`:
+
+- `PacienteRepository`
+- `MedicoRepository`
+- `CitaRepository`
+
+#### 3. Controladores
+
+PacienteController
+
+- Registrar un paciente.
+- Listar todos los pacientes.
+
+MedicoController
+
+- Registrar un médico.
+- Buscar médicos por especialidad.
+
+CitaController
+
+- Agendar una cita. Validar que el médico no tenga otra cita en la misma fecha y hora.
+- Cancelar una cita.
+- Listar las citas de un paciente.
+- Actualizar el motivo de una cita.
+
+#### 4. Endpoints
+
+| URL | Descripción | Respuesta | ResponseEntity |
+|---|---|---|---|
+| `/pacientes` | Registrar paciente | `Paciente` | `201 CREATED` |
+| `/pacientes` | Listar todos los pacientes | `[Paciente]` | `200 OK` |
+| `/medicos` | Registrar médico | `Medico` | `201 CREATED` |
+| `/medicos/especialidad/{tipo}` | Buscar médicos por especialidad | `[Medico]` | `200 OK` |
+| `/citas` | Agendar una nueva cita | `Cita` | `201 CREATED` |
+| `/citas/{id}` | Cancelar una cita | `void` | `204 NO CONTENT` |
+| `/citas/{id}/motivo` | Actualizar el motivo de la cita | `Cita` | `200 OK` |
+| `/citas/paciente/{pacienteId}` | Ver historial de citas de un paciente | `[Cita]` | `200 OK` |
+
+### Simulacro 2: capturas Pokémon
+
+Sistema para registrar las capturas de Pokémon de cada entrenador. Un entrenador puede tener como máximo 6 capturas.
+
+<img src="assets/img/sim2-er-pokemon.svg" alt="Modelo E/R del simulacro 2: Entrenador, Captura y Pokemon" width="100%">
+
+#### 1. Entidades
+
+| Entidad | Atributos |
+|---|---|
+| `Entrenador` | `id` (autogenerado), `nombre` (obligatorio y único), `puebloNatal` (obligatorio) |
+| `Pokemon` | `id` (autogenerado), `nombre` (obligatorio), `tipo` (`enum` con los valores `ELECTRICO`, `AGUA` y `FUEGO`) |
+| `Captura` | `id` (autogenerado), `fechaCaptura` (fecha y hora, no puede ser futura), `mote` (opcional) |
+
+Cada captura pertenece a un entrenador y a un Pokémon. Basta con definir las dos relaciones `@ManyToOne` en `Captura`; `Entrenador` y `Pokemon` no necesitan la lista de capturas.
+
+#### 2. DTOs
+
+| DTO | Uso | Campos |
+|---|---|---|
+| `CapturaRequestDto` | Entrada del `POST` de capturas | `entrenadorId`, `pokemonId`, `mote` |
+| `CapturaResponseDto` | Salida de las capturas | `id`, `nombreEntrenador`, `nombrePokemon`, `fechaCaptura`, `mote` |
+
+La fecha de captura la pone el servicio con la fecha y hora actuales.
+
+#### 3. Consultas personalizadas
+
+- En `PokemonRepository`: buscar los Pokémon de un tipo.
+- En `CapturaRepository`: buscar las capturas de un entrenador.
+- En `CapturaRepository`: contar las capturas de un entrenador.
+
+#### 4. Registro de una captura
+
+El método `registrarCaptura` de `CapturaService`:
+
+1. Busca el entrenador y el Pokémon. Si alguno no existe, lanza `RecursoNoEncontradoException` (`404`).
+2. Si el entrenador ya tiene 6 capturas, lanza `LimiteCapturasException` (`400`).
+3. Guarda la captura y devuelve un `CapturaResponseDto`.
+
+Las dos excepciones heredan de `ResponseStatusException`.
+
+#### 5. Endpoints
+
+| Método | URL | Descripción | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/capturas` | Registra una captura (máximo 6 por entrenador) | `201 Created` con `CapturaResponseDto` |
+| `GET` | `/api/capturas/entrenador/{id}` | Capturas de un entrenador | `200 OK` con `[CapturaResponseDto]` |
+| `GET` | `/api/capturas/entrenador/{id}/total` | Número de capturas de un entrenador | `200 OK` con un número |
+| `GET` | `/api/pokemon/tipo/{tipo}` | Pokémon de un tipo | `200 OK` con `[Pokemon]` |
+
+Los entrenadores y los Pokémon se insertan directamente desde phpMyAdmin.
+
+### Simulacro 3: pedidos de un supermercado
+
+Aplicación para gestionar los pedidos de productos de un supermercado y su stock.
+
+<img src="assets/img/sim3-er-supermercado.svg" alt="Modelo E/R del simulacro 3: Categoria, Producto y Pedido" width="100%">
+
+#### 1. Entidades
+
+| Entidad | Atributos |
+|---|---|
+| `Categoria` | `id` (autogenerado), `nombre` (obligatorio y único), `requiereRefrigeracion` (booleano obligatorio) |
+| `Producto` | `id` (autogenerado), `nombre` (obligatorio), `stock` (entero, no puede ser menor que 0), `precio` (decimal positivo) |
+| `Pedido` | `id` (autogenerado), `fecha`, `cantidad` (mayor que 0), `coste`, `estado` (`enum` con los valores `SOLICITADO` y `RECIBIDO`) |
+
+Cada producto pertenece a una categoría y cada pedido es de un producto. Basta con definir las relaciones `@ManyToOne` en `Producto` y en `Pedido`.
+
+Las categorías y los productos pueden insertarse directamente desde phpMyAdmin.
+
+#### 2. DTOs
+
+| DTO | Uso | Campos |
+|---|---|---|
+| `PedidoRequestDto` | Entrada del `POST` de pedidos | `productoId`, `cantidad` |
+| `PedidoResponseDto` | Salida de los pedidos | `id`, `nombreProducto`, `cantidad`, `coste`, `estado`, `fecha` |
+
+#### 3. Registro de un pedido
+
+El método `registrarPedido` de `PedidoService`:
+
+1. Busca el producto. Si no existe, lanza `RecursoNoEncontradoException` (`404`).
+2. Si el stock del producto más la cantidad pedida supera las 10.000 unidades, lanza `ExcesoStockException` (`422`).
+3. Calcula el coste como `cantidad × precio`. Si la categoría del producto requiere refrigeración, se suma un 15 %.
+4. Guarda el pedido con la fecha actual y el estado `SOLICITADO`, sin modificar el stock.
+
+#### 4. Recepción de un pedido
+
+El método `recibirPedido` de `PedidoService`:
+
+1. Busca el pedido. Si no existe, lanza `RecursoNoEncontradoException` (`404`).
+2. Si ya estaba `RECIBIDO`, lanza `PedidoYaRecibidoException` (`409`).
+3. Cambia el estado a `RECIBIDO` y suma la cantidad al stock del producto.
+
+Como modifica dos entidades (el pedido y el producto), el método debe ser `@Transactional`.
+
+Las tres excepciones heredan de `ResponseStatusException`.
+
+#### 5. Consultas personalizadas
+
+- En `ProductoRepository`: obtener los 3 productos con menos stock.
+- En `PedidoRepository`: buscar los pedidos de un estado.
+
+#### 6. Endpoints
+
+| Método | URL | Descripción | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/pedidos` | Registra un pedido | `201 Created` con `PedidoResponseDto` |
+| `PUT` | `/api/pedidos/{id}/recepcion` | Marca el pedido como recibido y actualiza el stock | `200 OK` con `PedidoResponseDto` |
+| `GET` | `/api/pedidos?estado=SOLICITADO` | Pedidos de un estado | `200 OK` con `[PedidoResponseDto]` |
+| `GET` | `/api/productos/reposicion` | Los 3 productos con menos stock | `200 OK` con `[Producto]` |
