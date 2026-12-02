@@ -32,6 +32,7 @@ description: "<strong>Módulo: </strong>Programación Web Avanzada <br> <strong>
     - [Simulacro 1: citas médicas](#simulacro-1-citas-médicas)
     - [Simulacro 2: capturas Pokémon](#simulacro-2-capturas-pokémon)
     - [Simulacro 3: pedidos de un supermercado](#simulacro-3-pedidos-de-un-supermercado)
+    - [Simulacro 4 (resuelto): alquiler de bicicletas](#simulacro-4-resuelto-alquiler-de-bicicletas)
 
 ## 1. Introducción
 
@@ -2028,3 +2029,485 @@ Las tres excepciones heredan de `ResponseStatusException`.
 | `PUT` | `/api/pedidos/{id}/recepcion` | Marca el pedido como recibido y actualiza el stock | `200 OK` con `PedidoResponseDto` |
 | `GET` | `/api/pedidos?estado=SOLICITADO` | Pedidos de un estado | `200 OK` con `[PedidoResponseDto]` |
 | `GET` | `/api/productos/reposicion` | Los 3 productos con menos stock | `200 OK` con `[Producto]` |
+
+### Simulacro 4 (resuelto): alquiler de bicicletas
+
+Servicio de alquiler de bicicletas de una ciudad. Los usuarios alquilan bicicletas y las devuelven; una bicicleta no se puede alquilar si ya está alquilada.
+
+<img src="assets/img/sim4-er-bicicletas.svg" alt="Modelo E/R del simulacro 4: Usuario, Alquiler y Bicicleta" width="100%">
+
+#### Enunciado
+
+##### 1. Entidades
+
+| Entidad | Atributos |
+|---|---|
+| `Usuario` | `id` (autogenerado), `nombre` (obligatorio), `email` (obligatorio, único y con formato de correo) |
+| `Bicicleta` | `id` (autogenerado), `modelo` (obligatorio), `tipo` (`enum` con los valores `URBANA`, `MONTANA` y `ELECTRICA`), `disponible` (booleano; al crearla siempre está disponible) |
+| `Alquiler` | `id` (autogenerado), `fechaInicio` (obligatoria), `fechaFin` (vacía mientras la bicicleta no se devuelva) |
+
+Cada alquiler pertenece a un usuario y a una bicicleta (relaciones `@ManyToOne` en `Alquiler`).
+
+##### 2. DTOs
+
+| DTO | Uso | Campos |
+|---|---|---|
+| `AlquilerRequestDto` | Entrada del `POST` de alquileres | `usuarioId`, `bicicletaId` |
+| `AlquilerResponseDto` | Salida de los alquileres | `id`, `nombreUsuario`, `modeloBicicleta`, `fechaInicio`, `fechaFin` |
+
+##### 3. Lógica de negocio
+
+Alquilar una bicicleta:
+
+1. Si el usuario o la bicicleta no existen, lanza `RecursoNoEncontradoException` (`404`).
+2. Si la bicicleta no está disponible, lanza `BicicletaNoDisponibleException` (`409`).
+3. Marca la bicicleta como no disponible y guarda el alquiler con la fecha y hora actuales.
+
+Devolver una bicicleta:
+
+1. Si el alquiler no existe, lanza `RecursoNoEncontradoException` (`404`).
+2. Si ya se había devuelto, lanza `AlquilerYaDevueltoException` (`409`).
+3. Pone la fecha de fin y vuelve a marcar la bicicleta como disponible.
+
+##### 4. Consultas personalizadas
+
+- En `BicicletaRepository`: bicicletas disponibles de un tipo.
+- En `AlquilerRepository`: alquileres de un usuario, del más reciente al más antiguo.
+
+##### 5. Endpoints
+
+| Método | URL | Descripción | Respuesta |
+|---|---|---|---|
+| `POST` | `/api/usuarios` | Registra un usuario | `201 Created` |
+| `POST` | `/api/bicicletas` | Registra una bicicleta | `201 Created` |
+| `GET` | `/api/bicicletas/disponibles?tipo=URBANA` | Bicicletas disponibles de un tipo | `200 OK` |
+| `POST` | `/api/alquileres` | Alquila una bicicleta | `201 Created` con `AlquilerResponseDto` |
+| `PUT` | `/api/alquileres/{id}/devolucion` | Devuelve una bicicleta | `200 OK` con `AlquilerResponseDto` |
+| `GET` | `/api/alquileres/usuario/{usuarioId}` | Alquileres de un usuario | `200 OK` con `[AlquilerResponseDto]` |
+
+#### Solución
+
+Estructura de paquetes:
+
+```text
+com.example.bicis
+├── BicisApplication.java
+├── model
+│   ├── TipoBicicleta.java
+│   ├── Usuario.java
+│   ├── Bicicleta.java
+│   └── Alquiler.java
+├── dto
+│   ├── AlquilerRequestDto.java
+│   └── AlquilerResponseDto.java
+├── exception
+│   ├── RecursoNoEncontradoException.java
+│   ├── BicicletaNoDisponibleException.java
+│   └── AlquilerYaDevueltoException.java
+├── repository
+│   ├── UsuarioRepository.java
+│   ├── BicicletaRepository.java
+│   └── AlquilerRepository.java
+├── service
+│   ├── UsuarioService.java
+│   ├── BicicletaService.java
+│   └── AlquilerService.java
+└── controller
+    ├── UsuarioController.java
+    ├── BicicletaController.java
+    └── AlquilerController.java
+```
+
+En los fragmentos de código se omiten las líneas `package` e `import`.
+
+##### application.properties
+
+```properties
+spring.application.name=bicis
+
+spring.datasource.url=jdbc:mariadb://localhost:3306/bicis_db?createDatabaseIfNotExist=true
+spring.datasource.username=root
+spring.datasource.password=
+spring.datasource.driver-class-name=org.mariadb.jdbc.Driver
+
+spring.jpa.show-sql=true
+spring.jpa.hibernate.ddl-auto=update
+
+spring.mvc.problemdetails.enabled=true
+```
+
+##### Entidades
+
+```java
+public enum TipoBicicleta {
+    URBANA, MONTANA, ELECTRICA
+}
+```
+
+```java
+@Entity
+@Table(name = "usuarios")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Usuario {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El nombre es obligatorio")
+    @Column(nullable = false, length = 100)
+    private String nombre;
+
+    @NotBlank(message = "El email es obligatorio")
+    @Email(message = "El email no tiene un formato válido")
+    @Column(nullable = false, unique = true)
+    private String email;
+}
+```
+
+```java
+@Entity
+@Table(name = "bicicletas")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Bicicleta {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @NotBlank(message = "El modelo es obligatorio")
+    @Column(nullable = false, length = 100)
+    private String modelo;
+
+    @NotNull(message = "El tipo es obligatorio")
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private TipoBicicleta tipo;
+
+    @Column(nullable = false)
+    private Boolean disponible;
+}
+```
+
+`Alquiler` es el lado propietario de las dos relaciones: su tabla guarda las claves foráneas `usuario_id` y `bicicleta_id`. `Usuario` y `Bicicleta` no tienen la lista de alquileres, así que no hay relaciones bidireccionales ni bucles al convertir a JSON, y se pueden devolver directamente.
+
+```java
+@Entity
+@Table(name = "alquileres")
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class Alquiler {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private LocalDateTime fechaInicio;
+
+    private LocalDateTime fechaFin;      // null mientras no se devuelva
+
+    @ManyToOne
+    @JoinColumn(name = "usuario_id", nullable = false)
+    private Usuario usuario;
+
+    @ManyToOne
+    @JoinColumn(name = "bicicleta_id", nullable = false)
+    private Bicicleta bicicleta;
+}
+```
+
+##### DTOs
+
+```java
+@Getter
+@Setter
+@NoArgsConstructor
+@AllArgsConstructor
+public class AlquilerRequestDto {
+
+    @NotNull(message = "El usuario es obligatorio")
+    private Long usuarioId;
+
+    @NotNull(message = "La bicicleta es obligatoria")
+    private Long bicicletaId;
+}
+```
+
+```java
+@Getter
+@AllArgsConstructor
+public class AlquilerResponseDto {
+
+    private Long id;
+    private String nombreUsuario;
+    private String modeloBicicleta;
+    private LocalDateTime fechaInicio;
+    private LocalDateTime fechaFin;
+}
+```
+
+##### Excepciones
+
+```java
+public class RecursoNoEncontradoException extends ResponseStatusException {
+    public RecursoNoEncontradoException(String mensaje) {
+        super(HttpStatus.NOT_FOUND, mensaje);
+    }
+}
+```
+
+```java
+public class BicicletaNoDisponibleException extends ResponseStatusException {
+    public BicicletaNoDisponibleException(String mensaje) {
+        super(HttpStatus.CONFLICT, mensaje);
+    }
+}
+```
+
+```java
+public class AlquilerYaDevueltoException extends ResponseStatusException {
+    public AlquilerYaDevueltoException(String mensaje) {
+        super(HttpStatus.CONFLICT, mensaje);
+    }
+}
+```
+
+##### Repositorios
+
+```java
+@Repository
+public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
+}
+```
+
+```java
+@Repository
+public interface BicicletaRepository extends JpaRepository<Bicicleta, Long> {
+
+    // Bicicletas disponibles de un tipo
+    List<Bicicleta> findByTipoAndDisponibleTrue(TipoBicicleta tipo);
+}
+```
+
+En `findByUsuarioIdOrderByFechaInicioDesc`, la parte `UsuarioId` recorre la relación: busca los alquileres cuyo `usuario` tenga ese `id`.
+
+```java
+@Repository
+public interface AlquilerRepository extends JpaRepository<Alquiler, Long> {
+
+    // Alquileres de un usuario, del más reciente al más antiguo
+    List<Alquiler> findByUsuarioIdOrderByFechaInicioDesc(Long usuarioId);
+}
+```
+
+##### Servicios
+
+```java
+@Service
+public class UsuarioService {
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    public Usuario crear(Usuario usuario) {
+        return usuarioRepository.save(usuario);
+    }
+}
+```
+
+El valor de `disponible` se pone en el servicio al crear la bicicleta. Así es seguro que una bicicleta nueva siempre está disponible, aunque el JSON no incluya ese campo.
+
+```java
+@Service
+public class BicicletaService {
+
+    @Autowired
+    private BicicletaRepository bicicletaRepository;
+
+    public Bicicleta crear(Bicicleta bicicleta) {
+        bicicleta.setDisponible(true);   // una bicicleta nueva siempre está disponible
+        return bicicletaRepository.save(bicicleta);
+    }
+
+    public List<Bicicleta> disponiblesPorTipo(TipoBicicleta tipo) {
+        return bicicletaRepository.findByTipoAndDisponibleTrue(tipo);
+    }
+}
+```
+
+`alquilar` y `devolver` modifican dos entidades (el alquiler y la bicicleta), por eso son `@Transactional`: si algo falla a mitad, no se guarda ningún cambio.
+
+```java
+@Service
+public class AlquilerService {
+
+    @Autowired
+    private AlquilerRepository alquilerRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private BicicletaRepository bicicletaRepository;
+
+    // Modifica dos entidades (bicicleta y alquiler): todo o nada
+    @Transactional
+    public AlquilerResponseDto alquilar(AlquilerRequestDto datos) {
+        Usuario usuario = usuarioRepository.findById(datos.getUsuarioId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el usuario " + datos.getUsuarioId()));
+
+        Bicicleta bicicleta = bicicletaRepository.findById(datos.getBicicletaId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe la bicicleta " + datos.getBicicletaId()));
+
+        if (!bicicleta.getDisponible()) {
+            throw new BicicletaNoDisponibleException("La bicicleta " + bicicleta.getId() + " ya está alquilada");
+        }
+
+        bicicleta.setDisponible(false);
+        bicicletaRepository.save(bicicleta);
+
+        Alquiler alquiler = new Alquiler();
+        alquiler.setUsuario(usuario);
+        alquiler.setBicicleta(bicicleta);
+        alquiler.setFechaInicio(LocalDateTime.now());
+
+        return convertirADto(alquilerRepository.save(alquiler));
+    }
+
+    // Modifica dos entidades (alquiler y bicicleta): todo o nada
+    @Transactional
+    public AlquilerResponseDto devolver(Long alquilerId) {
+        Alquiler alquiler = alquilerRepository.findById(alquilerId)
+                .orElseThrow(() -> new RecursoNoEncontradoException("No existe el alquiler " + alquilerId));
+
+        if (alquiler.getFechaFin() != null) {
+            throw new AlquilerYaDevueltoException("El alquiler " + alquilerId + " ya se devolvió");
+        }
+
+        alquiler.setFechaFin(LocalDateTime.now());
+        alquilerRepository.save(alquiler);
+
+        Bicicleta bicicleta = alquiler.getBicicleta();
+        bicicleta.setDisponible(true);
+        bicicletaRepository.save(bicicleta);
+
+        return convertirADto(alquiler);
+    }
+
+    public List<AlquilerResponseDto> alquileresDeUsuario(Long usuarioId) {
+        if (!usuarioRepository.existsById(usuarioId)) {
+            throw new RecursoNoEncontradoException("No existe el usuario " + usuarioId);
+        }
+
+        List<AlquilerResponseDto> resultado = new ArrayList<>();
+        for (Alquiler alquiler : alquilerRepository.findByUsuarioIdOrderByFechaInicioDesc(usuarioId)) {
+            resultado.add(convertirADto(alquiler));
+        }
+        return resultado;
+    }
+
+    private AlquilerResponseDto convertirADto(Alquiler alquiler) {
+        return new AlquilerResponseDto(
+                alquiler.getId(),
+                alquiler.getUsuario().getNombre(),
+                alquiler.getBicicleta().getModelo(),
+                alquiler.getFechaInicio(),
+                alquiler.getFechaFin());
+    }
+}
+```
+
+##### Controladores
+
+```java
+@RestController
+@RequestMapping("/api/usuarios")
+public class UsuarioController {
+
+    @Autowired
+    private UsuarioService usuarioService;
+
+    @PostMapping
+    public ResponseEntity<Usuario> crear(@Valid @RequestBody Usuario usuario) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(usuarioService.crear(usuario));
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/bicicletas")
+public class BicicletaController {
+
+    @Autowired
+    private BicicletaService bicicletaService;
+
+    @PostMapping
+    public ResponseEntity<Bicicleta> crear(@Valid @RequestBody Bicicleta bicicleta) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(bicicletaService.crear(bicicleta));
+    }
+
+    @GetMapping("/disponibles")
+    public ResponseEntity<List<Bicicleta>> disponibles(@RequestParam TipoBicicleta tipo) {
+        return ResponseEntity.ok(bicicletaService.disponiblesPorTipo(tipo));
+    }
+}
+```
+
+```java
+@RestController
+@RequestMapping("/api/alquileres")
+public class AlquilerController {
+
+    @Autowired
+    private AlquilerService alquilerService;
+
+    @PostMapping
+    public ResponseEntity<AlquilerResponseDto> alquilar(@Valid @RequestBody AlquilerRequestDto datos) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(alquilerService.alquilar(datos));
+    }
+
+    @PutMapping("/{id}/devolucion")
+    public ResponseEntity<AlquilerResponseDto> devolver(@PathVariable Long id) {
+        return ResponseEntity.ok(alquilerService.devolver(id));
+    }
+
+    @GetMapping("/usuario/{usuarioId}")
+    public ResponseEntity<List<AlquilerResponseDto>> deUsuario(@PathVariable Long usuarioId) {
+        return ResponseEntity.ok(alquilerService.alquileresDeUsuario(usuarioId));
+    }
+}
+```
+
+#### Prueba con Postman
+
+Un flujo completo para comprobar la solución:
+
+1. `POST /api/usuarios` con `{"nombre": "Ana López", "email": "ana@ejemplo.com"}` → `201`.
+2. `POST /api/bicicletas` con `{"modelo": "Orbea Urban", "tipo": "URBANA"}` → `201` y `"disponible": true`.
+3. `GET /api/bicicletas/disponibles?tipo=URBANA` → aparece la bicicleta.
+4. `POST /api/alquileres` con `{"usuarioId": 1, "bicicletaId": 1}` → `201`:
+
+    ```json
+    {
+      "id": 1,
+      "nombreUsuario": "Ana López",
+      "modeloBicicleta": "Orbea Urban",
+      "fechaInicio": "2026-12-02T11:39:57.776145",
+      "fechaFin": null
+    }
+    ```
+
+5. Repetir el mismo `POST` → `409` con el mensaje «La bicicleta 1 ya está alquilada».
+6. `GET /api/bicicletas/disponibles?tipo=URBANA` → lista vacía.
+7. `PUT /api/alquileres/1/devolucion` → `200` con la `fechaFin` rellena. Repetirlo → `409` con «El alquiler 1 ya se devolvió».
+8. `GET /api/alquileres/usuario/1` → el alquiler, con los nombres en lugar de los objetos. Con un usuario que no existe → `404`.
