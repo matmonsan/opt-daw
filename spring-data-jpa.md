@@ -1173,6 +1173,10 @@ Un registro de la entidad A pertenece exclusivamente a un registro de la entidad
 
 Ejemplo: un país tiene una sola capital, y una capital pertenece a un solo país.
 
+<img src="assets/img/jpa-rel-uno-uno.svg" alt="Relación 1:1: un País tiene una Capital" width="100%">
+
+Así se codifica en JPA:
+
 ```java
 @Entity
 public class Pais {
@@ -1212,6 +1216,10 @@ Es la relación más habitual: muchos registros de la entidad A se vinculan a un
 - **`@OneToMany`:** representa la colección de hijos. Casi siempre lleva `mappedBy`; sin él, JPA crea una tabla intermedia innecesaria.
 
 Ejemplo: un departamento tiene muchos empleados, pero cada empleado trabaja en un único departamento.
+
+<img src="assets/img/jpa-rel-uno-muchos.svg" alt="Relación 1:N: un Departamento tiene muchos Empleados" width="100%">
+
+Así se codifica en JPA:
 
 ```java
 @Entity
@@ -1255,6 +1263,10 @@ Varios registros de la entidad A se relacionan con varios de la entidad B. En la
 - **Colecciones:** ambas entidades suelen tener una `List` o un `Set` de la otra.
 
 Ejemplo: un proyecto de investigación tiene muchos científicos, y un científico puede participar en varios proyectos.
+
+<img src="assets/img/jpa-rel-muchos-muchos.svg" alt="Relación N:M: un Proyecto tiene muchos Científicos y un Científico participa en muchos Proyectos" width="100%">
+
+Así se codifica en JPA:
 
 ```java
 @Entity
