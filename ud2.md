@@ -13,12 +13,13 @@ description: "<strong>Módulo: </strong>Programación Web Avanzada <br> <strong>
 4. [Plantillas y reactividad](#4-plantillas-y-reactividad)
 5. [Comunicación entre componentes](#5-comunicación-entre-componentes)
 6. [Consumir una API](#6-consumir-una-api)
-7. [Librerías de desarrollo web](#7-librerías-de-desarrollo-web)
-8. [Preprocesadores y postprocesadores](#8-preprocesadores-y-postprocesadores)
-9. [Extensiones del lenguaje y superconjuntos tipados](#9-extensiones-del-lenguaje-y-superconjuntos-tipados)
-10. [Componentes web](#10-componentes-web)
-11. [Verificar y documentar](#11-verificar-y-documentar)
-12. [Actividades](#12-actividades)
+7. [Vue Router](#7-vue-router)
+8. [Librerías de desarrollo web](#8-librerías-de-desarrollo-web)
+9. [Preprocesadores y postprocesadores](#9-preprocesadores-y-postprocesadores)
+10. [Extensiones del lenguaje y superconjuntos tipados](#10-extensiones-del-lenguaje-y-superconjuntos-tipados)
+11. [Componentes web](#11-componentes-web)
+12. [Verificar y documentar](#12-verificar-y-documentar)
+13. [Actividades](#13-actividades)
     - [Actividad 1: documentar la instalación del entorno](#actividad-1-documentar-la-instalación-del-entorno)
     - [Actividad 2: contador y películas pendientes](#actividad-2-contador-y-películas-pendientes)
     - [Actividad 3: tarjetas de película](#actividad-3-tarjetas-de-película)
@@ -859,11 +860,310 @@ const respuesta = await fetch(`${import.meta.env.VITE_API_URL}/films`)
 
 ---
 
-## 7. Librerías de desarrollo web
+## 7. Vue Router
+
+### 7.1. ¿Para qué sirve el router?
+
+Una web tradicional tiene muchas páginas HTML: al pulsar un enlace, el navegador pide una página nueva al servidor y la pantalla se recarga entera.
+
+Una aplicación Vue es una aplicación de una sola página (SPA, *Single Page Application*): solo existe `index.html`. Aun así, el usuario quiere tener «páginas» distintas (inicio, cartelera, ficha de una película...), cada una con su propia dirección, poder usar los botones atrás y adelante del navegador y guardar una dirección en favoritos.
+
+Vue Router resuelve esto: mira la URL del navegador y decide qué componente mostrar, sin recargar la página.
+
+<img src="assets/img/ud2/router-rutas.svg" alt="Vue Router: cada URL del navegador muestra una vista distinta dentro de RouterView" width="100%">
+
+A los componentes que funcionan como páginas completas se les llama vistas y se guardan en la carpeta `src/views/`.
+
+### 7.2. El router en el proyecto
+
+Si al crear el proyecto se marcó la opción Router, Vue Router ya está instalado y configurado. Intervienen tres archivos:
+
+| Archivo | Qué hace |
+|---|---|
+| `src/router/index.js` | Define las rutas: qué vista corresponde a cada URL |
+| `src/main.js` | Activa el router en la aplicación con `app.use(router)` |
+| `src/App.vue` | Contiene los enlaces del menú y el hueco donde aparece cada vista |
+
+El ejemplo de este apartado es una pequeña aplicación con cuatro vistas: inicio, cartelera, ficha de una película y página de error. Los datos de las películas están en un archivo propio:
+
+```js
+// src/data/peliculas.js
+export const peliculas = [
+  { id: 1, titulo: 'Mi vecino Totoro', director: 'Hayao Miyazaki', anio: 1988, duracion: 86 },
+  { id: 2, titulo: 'El viaje de Chihiro', director: 'Hayao Miyazaki', anio: 2001, duracion: 124 },
+  { id: 3, titulo: 'La tumba de las luciérnagas', director: 'Isao Takahata', anio: 1988, duracion: 89 }
+]
+```
+
+### 7.3. Crear las vistas
+
+Las vistas son componentes normales. Para empezar, crea en `src/views/` estas dos (borra antes `HomeView.vue` y `AboutView.vue`, que trae el proyecto de ejemplo):
+
+```vue
+<!-- src/views/InicioView.vue -->
+<template>
+  <h2>Bienvenido a Mis Películas</h2>
+  <p>Consulta la cartelera y entra en la ficha de cada película.</p>
+</template>
+```
+
+```vue
+<!-- src/views/CarteleraView.vue -->
+<script setup>
+import { peliculas } from '../data/peliculas.js'
+</script>
+
+<template>
+  <h2>Cartelera</h2>
+  <ul>
+    <li v-for="pelicula in peliculas" :key="pelicula.id">{{ pelicula.titulo }}</li>
+  </ul>
+</template>
+```
+
+### 7.4. Definir las rutas
+
+Cada ruta es un objeto con tres propiedades:
+
+- **`path`:** la dirección que aparece en el navegador, después del dominio.
+- **`name`:** un nombre para identificar la ruta.
+- **`component`:** la vista que se muestra cuando la URL coincide con `path`.
+
+```js
+// src/router/index.js
+import { createRouter, createWebHistory } from 'vue-router'
+import InicioView from '../views/InicioView.vue'
+import CarteleraView from '../views/CarteleraView.vue'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: '/', name: 'inicio', component: InicioView },
+    { path: '/cartelera', name: 'cartelera', component: CarteleraView }
+  ]
+})
+
+export default router
+```
+
+- `createRouter` crea el router con la lista de rutas (`routes`).
+- `createWebHistory` hace que las direcciones sean normales, como `/cartelera`.
+- `export default router` permite importarlo en `main.js`, donde ya está activado con `app.use(router)`.
+
+### 7.5. El menú y el hueco de las vistas
+
+En `App.vue` se usan dos componentes que trae Vue Router:
+
+- **`<RouterLink to="...">`:** un enlace a una ruta. Se usa en lugar de `<a href="...">`, porque `<a>` recargaría la página entera y se perderían los datos de la aplicación.
+- **`<RouterView />`:** el hueco donde se muestra la vista de la ruta actual. Lo que está fuera de él (la cabecera, el menú) se ve en todas las páginas.
+
+```vue
+<!-- src/App.vue -->
+<script setup>
+import { RouterLink, RouterView } from 'vue-router'
+</script>
+
+<template>
+  <header>
+    <h1>Mis Películas</h1>
+    <nav>
+      <RouterLink to="/">Inicio</RouterLink>
+      <RouterLink to="/cartelera">Cartelera</RouterLink>
+    </nav>
+  </header>
+
+  <main>
+    <RouterView />
+  </main>
+</template>
+
+<style scoped>
+header {
+  background-color: #2a9d8f;
+  color: white;
+  padding: 10px 20px;
+}
+
+nav a {
+  color: white;
+  margin-right: 15px;
+}
+
+/* Vue Router añade esta clase al enlace de la página en la que estamos */
+nav a.router-link-exact-active {
+  font-weight: bold;
+  text-decoration: none;
+}
+
+main {
+  padding: 10px 20px;
+}
+</style>
+```
+
+Al pulsar en Cartelera, la URL cambia a `/cartelera`, la cabecera se queda igual y solo cambia lo que hay dentro de `<RouterView />`. El enlace de la página actual aparece en negrita gracias a la clase `router-link-exact-active`:
+
+![La vista Cartelera dentro de la aplicación](assets/img/ud2/router-cartelera.png)
+
+### 7.6. Rutas con parámetros
+
+Para la ficha de cada película no se crea una ruta por película: se crea una sola ruta con un parámetro, que se escribe con dos puntos delante:
+
+```js
+import PeliculaView from '../views/PeliculaView.vue'
+
+// dentro de routes:
+{ path: '/pelicula/:id', name: 'pelicula', component: PeliculaView }
+```
+
+Con esta ruta, `/pelicula/1`, `/pelicula/2` y `/pelicula/3` muestran la misma vista, `PeliculaView`, y la vista lee el valor de `:id` para saber qué película enseñar.
+
+#### Enlazar a una ruta con parámetro
+
+En la cartelera, cada título pasa a ser un enlace. Como la dirección depende de la película, `to` lleva dos puntos delante (`:to`) y la dirección se construye con una plantilla de texto:
+
+```vue
+<!-- src/views/CarteleraView.vue -->
+<script setup>
+import { RouterLink } from 'vue-router'
+import { peliculas } from '../data/peliculas.js'
+</script>
+
+<template>
+  <h2>Cartelera</h2>
+  <ul>
+    <li v-for="pelicula in peliculas" :key="pelicula.id">
+      <RouterLink :to="`/pelicula/${pelicula.id}`">{{ pelicula.titulo }}</RouterLink>
+    </li>
+  </ul>
+</template>
+```
+
+#### Leer el parámetro en la vista
+
+Dentro de la vista, `useRoute()` da acceso a la ruta actual, y `route.params.id` contiene el valor de `:id` que aparece en la URL:
+
+```vue
+<!-- src/views/PeliculaView.vue -->
+<script setup>
+import { computed } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { peliculas } from '../data/peliculas.js'
+
+const route = useRoute()
+const router = useRouter()
+
+const pelicula = computed(() => peliculas.find((p) => p.id === Number(route.params.id)))
+
+function volver() {
+  router.push('/cartelera')
+}
+</script>
+
+<template>
+  <div v-if="pelicula">
+    <h2>{{ pelicula.titulo }}</h2>
+    <p>Director: {{ pelicula.director }}</p>
+    <p>Año: {{ pelicula.anio }}</p>
+    <p>Duración: {{ pelicula.duracion }} minutos</p>
+  </div>
+  <p v-else>No existe ninguna película con el identificador {{ route.params.id }}.</p>
+
+  <button @click="volver">Volver a la cartelera</button>
+</template>
+```
+
+Tres detalles importantes:
+
+- Los parámetros de la URL siempre llegan como texto (`'2'`), por eso se convierten con `Number()` antes de compararlos con el `id` numérico.
+- Se usa `computed` para que, si la URL cambia de `/pelicula/1` a `/pelicula/2` sin salir de la vista, la película mostrada se actualice.
+- Si el identificador no existe (`/pelicula/9`), `find` devuelve `undefined` y se muestra el mensaje del `v-else`.
+
+![Ficha de una película en la ruta /pelicula/2](assets/img/ud2/router-pelicula.png)
+
+### 7.7. Navegar desde el código
+
+`RouterLink` sirve cuando el usuario pulsa un enlace. Para cambiar de página desde JavaScript (al pulsar un botón, después de guardar un formulario...) se usa `useRouter()`:
+
+| Código | Qué hace |
+|---|---|
+| `router.push('/cartelera')` | Va a la ruta indicada |
+| `` router.push(`/pelicula/${id}`) `` | Va a una ruta con parámetro |
+| `router.back()` | Vuelve a la página anterior, como el botón atrás del navegador |
+
+En `PeliculaView`, el botón Volver a la cartelera llama a `router.push('/cartelera')`.
+
+> **Nota:** no hay que confundirlos: `useRoute()` (sin `r` final) da información de la ruta actual, como sus parámetros; `useRouter()` sirve para navegar.
+
+### 7.8. Página no encontrada (404)
+
+Si el usuario escribe una dirección que no existe, conviene mostrar una página de error en lugar de una pantalla vacía. Se añade una vista más:
+
+```vue
+<!-- src/views/NoEncontradoView.vue -->
+<script setup>
+import { RouterLink } from 'vue-router'
+</script>
+
+<template>
+  <h2>Página no encontrada</h2>
+  <p>La dirección que buscas no existe.</p>
+  <RouterLink to="/">Volver al inicio</RouterLink>
+</template>
+```
+
+Y una ruta que la muestre con cualquier URL que no coincida con las anteriores. Debe ir siempre la última de la lista:
+
+```js
+{ path: '/:pathMatch(.*)*', name: 'no-encontrado', component: NoEncontradoView }
+```
+
+![Página de error al visitar una dirección que no existe](assets/img/ud2/router-no-encontrado.png)
+
+### 7.9. Resumen
+
+El archivo de rutas completo del ejemplo queda así:
+
+```js
+// src/router/index.js
+import { createRouter, createWebHistory } from 'vue-router'
+import InicioView from '../views/InicioView.vue'
+import CarteleraView from '../views/CarteleraView.vue'
+import PeliculaView from '../views/PeliculaView.vue'
+import NoEncontradoView from '../views/NoEncontradoView.vue'
+
+const router = createRouter({
+  history: createWebHistory(import.meta.env.BASE_URL),
+  routes: [
+    { path: '/', name: 'inicio', component: InicioView },
+    { path: '/cartelera', name: 'cartelera', component: CarteleraView },
+    { path: '/pelicula/:id', name: 'pelicula', component: PeliculaView },
+    { path: '/:pathMatch(.*)*', name: 'no-encontrado', component: NoEncontradoView }
+  ]
+})
+
+export default router
+```
+
+| Necesito... | Uso |
+|---|---|
+| Asociar una URL a una vista | Una ruta en `src/router/index.js` |
+| Un enlace a otra página | `<RouterLink to="/cartelera">` |
+| Un enlace que depende de un dato | `` <RouterLink :to="`/pelicula/${id}`"> `` |
+| Indicar dónde se muestran las vistas | `<RouterView />` en `App.vue` |
+| Leer un parámetro de la URL | `useRoute()` y `route.params.id` |
+| Cambiar de página desde JavaScript | `useRouter()` y `router.push(...)` |
+| Una página de error | Ruta `/:pathMatch(.*)*` al final |
+
+> **Nota:** en proyectos grandes se suele escribir `component: () => import('../views/PeliculaView.vue')` en lugar de importar la vista arriba. Así la vista solo se descarga cuando se visita por primera vez (carga diferida).
+
+---
+
+## 8. Librerías de desarrollo web
 
 Una librería es código de terceros que se añade al proyecto para no reinventar la rueda: rutas, estado, peticiones HTTP, estilos, gráficos, fechas...
 
-### 7.1. Instalar y mantener librerías con npm
+### 8.1. Instalar y mantener librerías con npm
 
 ```bash
 npm install axios          # dependencia de la aplicación
@@ -902,69 +1202,7 @@ Comandos para mantener el proyecto al día:
 
 Antes de instalar una librería conviene comprobar en [npmjs.com](https://www.npmjs.com) que es compatible con Vue 3, que se ha actualizado recientemente, que tiene muchas descargas semanales y que su licencia es libre.
 
-### 7.2. Vue Router
-
-Vue Router permite tener varias páginas en una aplicación de una sola página (SPA): cambia el componente que se muestra según la URL, sin recargar el navegador.
-
-Si se marcó la opción Router al crear el proyecto, ya existe `src/router/index.js`:
-
-```js
-import { createRouter, createWebHistory } from 'vue-router'
-import InicioView from '../views/InicioView.vue'
-
-const router = createRouter({
-  history: createWebHistory(import.meta.env.BASE_URL),
-  routes: [
-    { path: '/', name: 'inicio', component: InicioView },
-    { path: '/favoritos', name: 'favoritos', component: () => import('../views/FavoritosView.vue') },
-    { path: '/pelicula/:id', name: 'pelicula', component: () => import('../views/PeliculaView.vue') },
-    { path: '/:pathMatch(.*)*', name: 'no-encontrado', component: () => import('../views/NoEncontradoView.vue') }
-  ]
-})
-
-export default router
-```
-
-- `:id` es un parámetro de ruta: `/pelicula/58611129-2dbc-4a81-a72f-77ddfc1b1b49` muestra la película con ese identificador (Mi vecino Totoro).
-- La última ruta captura cualquier URL desconocida y muestra una página 404.
-- `() => import(...)` carga la vista solo cuando se visita (carga diferida).
-
-En `App.vue` se colocan los enlaces y el hueco donde aparece cada página:
-
-```vue
-<template>
-  <nav>
-    <RouterLink to="/">Inicio</RouterLink>
-    <RouterLink to="/favoritos">Favoritos</RouterLink>
-  </nav>
-  <RouterView />   <!-- aquí se muestra la vista de la ruta actual -->
-</template>
-```
-
-Para leer el parámetro en la vista y para navegar desde el código:
-
-```vue
-<!-- src/views/PeliculaView.vue -->
-<script setup>
-import { useRoute, useRouter } from 'vue-router'
-
-const route = useRoute()
-const router = useRouter()
-const id = route.params.id          // el identificador que aparece en la URL /pelicula/...
-
-function volver() {
-  router.push('/')                  // navegar desde el código
-}
-</script>
-```
-
-Enlace a una ruta con parámetro:
-
-```vue
-<RouterLink :to="`/pelicula/${p.id}`">Ver ficha</RouterLink>
-```
-
-### 7.3. Pinia
+### 8.2. Pinia
 
 Las props sirven entre padre e hijo, pero hay datos que necesitan muchos componentes a la vez: la lista de películas favoritas, el usuario que ha iniciado sesión... Pinia guarda esos datos en un *store* compartido.
 
@@ -1010,7 +1248,7 @@ const favoritos = useFavoritosStore()
 
 > **Nota:** `@` es un atajo configurado en Vite que apunta a la carpeta `src`.
 
-### 7.4. Bootstrap y otras librerías
+### 8.3. Bootstrap y otras librerías
 
 Bootstrap aporta estilos y una rejilla adaptable a móvil sin escribir CSS:
 
@@ -1054,7 +1292,7 @@ peliculas.value = respuesta.data
 
 ---
 
-## 8. Preprocesadores y postprocesadores
+## 9. Preprocesadores y postprocesadores
 
 El navegador solo entiende CSS. Las herramientas de procesado transforman el código antes de que llegue al navegador:
 
@@ -1067,7 +1305,7 @@ El navegador solo entiende CSS. Las herramientas de procesado transforman el có
 | Para qué | Escribir menos y mejor: variables, anidamiento, reutilización | Añadir prefijos de navegador, minificar, compatibilidad |
 | Ejemplo | Sass | PostCSS con Autoprefixer |
 
-### 8.1. Sass (SCSS)
+### 9.1. Sass (SCSS)
 
 ```bash
 npm install -D sass
@@ -1097,7 +1335,7 @@ $radio: 8px;
 
 Las variables comunes se pueden guardar en `src/assets/variables.scss` e importarlas con `@use '@/assets/variables' as *;`.
 
-### 8.2. PostCSS y Autoprefixer
+### 9.2. PostCSS y Autoprefixer
 
 Vite ya incluye PostCSS y minifica el CSS al hacer `npm run build`. Para añadir prefijos automáticamente según los navegadores que se quieran soportar:
 
@@ -1129,9 +1367,9 @@ user-select: none;
 
 ---
 
-## 9. Extensiones del lenguaje y superconjuntos tipados
+## 10. Extensiones del lenguaje y superconjuntos tipados
 
-### 9.1. Extensiones del lenguaje
+### 10.1. Extensiones del lenguaje
 
 Una extensión del lenguaje añade a HTML, CSS o JavaScript una sintaxis que el navegador no entiende y que una herramienta (Vite) traduce. Ya las hemos usado:
 
@@ -1156,7 +1394,7 @@ Para que VS Code formatee al guardar, en `.vscode/settings.json`:
 }
 ```
 
-### 9.2. TypeScript
+### 10.2. TypeScript
 
 TypeScript es un superconjunto tipado de JavaScript: todo código JavaScript es TypeScript válido, pero además permite indicar el tipo de cada dato. Así los errores aparecen en el editor, antes de ejecutar.
 
@@ -1212,7 +1450,7 @@ Si hay errores de tipos, `tsc` los muestra en la terminal indicando la línea, a
 
 ---
 
-## 10. Componentes web
+## 11. Componentes web
 
 Los componentes web (*Web Components*) son el estándar del navegador para crear etiquetas HTML propias, sin ningún framework. Funcionan en cualquier página, con Vue, con React o sin nada.
 
@@ -1263,9 +1501,9 @@ vue({
 
 ---
 
-## 11. Verificar y documentar
+## 12. Verificar y documentar
 
-### 11.1. Verificar que todo funciona
+### 12.1. Verificar que todo funciona
 
 Un proyecto no está terminado cuando funciona en `npm run dev` en un ordenador. Hay que comprobarlo en todas las fases:
 
@@ -1279,7 +1517,7 @@ Un proyecto no está terminado cuando funciona en `npm run dev` en un ordenador.
 
 Vue DevTools ayuda a revisar los componentes, sus props, el *store* de Pinia y las rutas.
 
-### 11.2. Documentar la configuración
+### 12.2. Documentar la configuración
 
 El archivo `README.md` del proyecto explica qué se ha usado y por qué. Plantilla mínima:
 
@@ -1311,7 +1549,7 @@ npm run dev
 
 ---
 
-## 12. Actividades
+## 13. Actividades
 
 A partir de la actividad 2, todas se hacen en un único proyecto Vue que va creciendo: `mi-cartelera`, creado en la actividad 1.
 
@@ -1398,7 +1636,7 @@ Completa la cartelera de la actividad 5 con la siguiente configuración y entreg
 3. **Extensiones y tipos:** `npm run lint` no debe dar errores y Prettier debe formatear al guardar. Aparte del proyecto, crea `cine.ts` con una `interface Pelicula` y una función tipada `minutosTotales(peliculas: Pelicula[]): number`. Provoca un error de tipos, haz una captura de cómo lo detecta `npx tsc`, corrígelo y ejecuta el JavaScript generado.
 4. **Componente web:** crea el componente web `<aviso-estreno>` que reciba el atributo `mensaje` y úsalo en el pie de la cartelera.
 5. **Verificación:** ejecuta `npm run build` y `npm run preview`, y prueba la cartelera en dos navegadores distintos y en vista móvil.
-6. **Documentación:** README siguiendo la plantilla del apartado 11.2, justificando por qué se ha elegido cada tecnología.
+6. **Documentación:** README siguiendo la plantilla del apartado 12.2, justificando por qué se ha elegido cada tecnología.
 
 #### Evidencias y criterios de evaluación
 

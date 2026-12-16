@@ -109,7 +109,7 @@ Como mínimo, los repositorios deben ofrecer estas consultas:
 
 ### 7. Estadísticas de ventas
 
-El panel de administración de la Versión 4 mostrará un resumen de cómo va la tienda en un periodo de tiempo. Para ello, cread el *endpoint* `GET /api/admin/estadisticas?desde=&hasta=`, solo para administradores, que devuelva estas cifras calculadas sobre los pedidos realizados entre las dos fechas (ambas incluidas; si no se indican, los últimos 30 días):
+El panel de administración de la Versión 3 mostrará un resumen de cómo va la tienda en un periodo de tiempo. Para ello, cread el *endpoint* `GET /api/admin/estadisticas?desde=&hasta=`, solo para administradores, que devuelva estas cifras calculadas sobre los pedidos realizados entre las dos fechas (ambas incluidas; si no se indican, los últimos 30 días):
 
 | Dato | Qué significa |
 |---|---|
