@@ -22,11 +22,12 @@ description: "<strong>Módulo: </strong>Programación Web Avanzada <br> <strong>
 12. [Verificar y documentar](#12-verificar-y-documentar)
 13. [Actividades](#13-actividades)
     - [Actividad 1: documentar la instalación del entorno](#actividad-1-documentar-la-instalación-del-entorno)
-    - [Actividad 2: contador y películas pendientes](#actividad-2-contador-y-películas-pendientes)
-    - [Actividad 3: tarjetas de película](#actividad-3-tarjetas-de-película)
-    - [Actividad 4: cartelera desde una API](#actividad-4-cartelera-desde-una-api)
-    - [Actividad 5: mi cartelera con Router y Pinia](#actividad-5-mi-cartelera-con-router-y-pinia)
-    - [Actividad 6: configurar y documentar mi cartelera](#actividad-6-configurar-y-documentar-mi-cartelera)
+    - [Actividad 2: mi primera página con componentes](#actividad-2-mi-primera-página-con-componentes)
+    - [Actividad 3: contador de repeticiones y rutina](#actividad-3-contador-de-repeticiones-y-rutina)
+    - [Actividad 4: tarjetas de recetas](#actividad-4-tarjetas-de-recetas)
+    - [Actividad 5: personajes desde una API](#actividad-5-personajes-desde-una-api)
+    - [Actividad 6: el multiverso con Router y Pinia](#actividad-6-el-multiverso-con-router-y-pinia)
+    - [Actividad 7: configurar y documentar el multiverso](#actividad-7-configurar-y-documentar-el-multiverso)
 
 ---
 
@@ -526,6 +527,67 @@ Fíjate en que `App.vue` es muy corto y se lee casi como un índice de la págin
 > **Nota:** ESLint marca como error los componentes de una sola palabra (regla *multi-word-component-names*).
 
 > **Nota:** en esta unidad usamos siempre `<script setup>` (*Composition API*). Es la forma recomendada en Vue 3 y la que aparece en la documentación oficial. En internet también se encuentran ejemplos con `export default { data() {...} }` (*Options API*), que es la forma antigua: no hay que mezclarlas.
+
+### 3.7. Poner imágenes en un componente
+
+Una imagen se pone en un componente con la etiqueta `<img>` de HTML de siempre. Lo único que hay que saber es dónde guardar el archivo y cómo escribir la ruta. Hay tres formas.
+
+#### Opción 1: carpeta `public/` (la más sencilla)
+
+Todo lo que está en `public/` se sirve tal cual, como si estuviera en la raíz de la web.
+
+1. Crea la carpeta `public/img/` (desde el explorador de VS Code: clic derecho sobre `public` → New Folder).
+2. Arrastra la foto dentro, por ejemplo `poster.jpg`.
+3. En el componente, escribe la ruta empezando por `/` y sin poner `public`:
+
+```html
+<template>
+  <img src="/img/poster.jpg" alt="Póster de la película" />
+</template>
+```
+
+La ruta es la misma desde cualquier componente, esté en la carpeta que esté.
+
+#### Opción 2: carpeta `src/assets/`
+
+1. Guarda la foto en `src/assets/`, por ejemplo `src/assets/poster.jpg`.
+2. En el componente, escribe la ruta relativa desde el archivo `.vue` en el que estás. Desde un componente de `src/components/` hay que subir un nivel con `../`:
+
+```html
+<template>
+  <img src="../assets/poster.jpg" alt="Póster de la película" />
+</template>
+```
+
+También se puede escribir `@/assets/poster.jpg`, donde `@` significa «la carpeta `src`». Así la ruta no depende de dónde esté el componente.
+
+La ventaja de esta opción es que Vite revisa las imágenes: si el nombre está mal escrito, avisa con un error en la terminal en lugar de mostrar una imagen rota.
+
+#### Opción 3: imagen de internet
+
+Se copia la dirección de la imagen (clic derecho sobre ella → Copiar dirección de imagen) y se pone directamente en `src`:
+
+```html
+<template>
+  <img src="https://ejemplo.com/poster.jpg" alt="Póster de la película" />
+</template>
+```
+
+Es lo más rápido, pero si la web cambia o borra la imagen, deja de verse.
+
+#### Tamaño de la imagen
+
+El tamaño se controla desde el CSS del componente, no cambiando el archivo:
+
+```html
+<style scoped>
+img {
+  width: 150px;
+}
+</style>
+```
+
+Si solo se indica el ancho, el alto se ajusta solo y la imagen no se deforma.
 
 
 ---
@@ -1552,11 +1614,11 @@ npm run dev
 
 ## 13. Actividades
 
-A partir de la actividad 2, todas se hacen en un único proyecto Vue que va creciendo: `mi-cartelera`, creado en la actividad 1.
+Las actividades 2, 3 y 4 se hacen en el proyecto `practicas-vue`, creado en la actividad 1. Las actividades 5, 6 y 7 construyen una aplicación nueva, `multiverso`, que va creciendo de una actividad a la siguiente.
 
 ### Actividad 1: documentar la instalación del entorno
 
-Sigue los pasos del apartado 2 en tu ordenador y documenta el proceso en un documento de Google Docs. El proyecto que crees se llamará `mi-cartelera`.
+Sigue los pasos del apartado 2 en tu ordenador y documenta el proceso en un documento de Google Docs. El proyecto que crees se llamará `practicas-vue`.
 
 #### Contenido del documento
 
@@ -1577,66 +1639,106 @@ Sigue los pasos del apartado 2 en tu ordenador y documenta el proceso en un docu
 
 Comparte el documento con el profesor con permiso de comentario y entrega el enlace en la plataforma.
 
-### Actividad 2: contador y películas pendientes
+### Actividad 2: mi primera página con componentes
+
+Crea en `practicas-vue` la portada de un cine inventado, aplicando lo visto en el apartado 3. La página debe tener cuatro partes: una cabecera con el nombre del cine y un menú, una película destacada con sus datos y su póster, el horario de sesiones y un pie.
+
+Requisitos:
+
+- Cada parte de la página es un componente distinto, y `App.vue` solo se encarga de colocarlos.
+- Los datos (nombre del cine, título, director, horas de sesión...) se guardan como constantes en el `<script setup>` de cada componente y se muestran con `{{ }}`.
+- Cada componente tiene sus propios estilos con `<style scoped>`.
+- Los nombres de los componentes siguen las normas del apartado 3.6.
+- No deben quedar restos del proyecto de ejemplo.
+
+El resultado puede parecerse a esto (el cine, la película, los colores y la distribución los eliges tú):
+
+<img src="assets/img/ud2/actividad2-cine.png" alt="Ejemplo de portada de cine hecha con cuatro componentes: cabecera, película destacada, horario de sesiones y pie" width="500">
+
+#### Comprobación
+
+| Prueba | Resultado esperado |
+|---|---|
+| Abrir `http://localhost:5173` | Se ven las cuatro partes de la página en orden |
+| Cambiar un dato en un componente y guardar | El navegador se actualiza solo |
+| Pantalla del navegador y terminal | Sin errores en la consola (`F12`) ni en la terminal de `npm run dev` |
+| `npm run lint` | Sin errores |
+
+### Actividad 3: contador de repeticiones y rutina
 
 Crea en `src/components/` dos componentes y muéstralos en `App.vue`:
 
-1. **`ContadorEntradas.vue`:** el número de entradas que se quieren comprar, con tres botones: sumar, restar y reiniciar. El número no puede bajar de 0 (el botón restar se desactiva con `:disabled` cuando vale 0) y se muestra en rojo cuando pasa de 10. Debajo se muestra el importe con un `computed`, a 8 € la entrada.
-2. **`PeliculasPendientes.vue`:** un campo de texto y un botón para añadir títulos a una lista de películas pendientes de ver. Cada película tiene una casilla para marcarla como vista y un botón para borrarla. Encima de la lista se muestra «Te quedan X películas por ver» con un `computed`, y si la lista está vacía, el mensaje «No tienes películas pendientes».
+1. **`ContadorRepeticiones.vue`:** el número de repeticiones de un ejercicio, con tres botones: sumar, restar y reiniciar. El número no puede bajar de 0 (el botón restar se desactiva con `:disabled` cuando vale 0) y se muestra en rojo cuando pasa de 20. Debajo se muestran las calorías gastadas con un `computed`, a 0,5 kcal por repetición.
+2. **`RutinaEjercicios.vue`:** un campo de texto y un botón para añadir ejercicios a la rutina del día. Cada ejercicio tiene una casilla para marcarlo como hecho y un botón para borrarlo. Encima de la lista se muestra «Te quedan X ejercicios» con un `computed`, y si la lista está vacía, el mensaje «No hay ejercicios en la rutina».
 
 #### Comprobación
 
 | Prueba | Resultado esperado |
 |---|---|
 | Pulsar restar con el contador a 0 | El botón está desactivado |
-| Llegar a 11 | El número se ve en rojo |
+| Llegar a 21 | El número se ve en rojo y las calorías marcan 10,5 kcal |
 | Añadir un texto vacío | No se añade nada |
-| Marcar una película como vista | Aparece tachada y el contador de pendientes baja |
+| Marcar un ejercicio como hecho | Aparece tachado y el contador de ejercicios pendientes baja |
 
-### Actividad 3: tarjetas de película
+### Actividad 4: tarjetas de recetas
 
-1. Crea `src/data/peliculas.js` que exporte un array con 6 películas que te gusten (`id`, `titulo`, `director`, `anio`, `duracion` en minutos, `imagen` con la URL del póster y `enCartelera`, que vale `true` o `false`).
-2. Crea `TarjetaPelicula.vue`, que recibe una película por props y muestra el póster, el título, el director, el año y la duración. Si `enCartelera` vale `false`, muestra «Fuera de cartelera» en gris.
-3. Cada tarjeta tiene un botón Añadir a favoritos que emite el evento `favorito` con la película.
-4. En `App.vue` pinta todas las tarjetas con `v-for` y muestra cuántas películas hay en favoritos y cuántos minutos suman.
-5. Crea `CajaAviso.vue` con un *slot* y úsala para mostrar «¡Maratón de cine! Tus favoritas suman más de 5 horas» cuando los minutos superen 300.
+1. Crea `src/data/recetas.js` que exporte un array con 6 recetas (`id`, `nombre`, `minutos` de preparación, `dificultad` con el valor `'fácil'`, `'media'` o `'difícil'`, `imagen` con la URL de una foto y `vegetariana`, que vale `true` o `false`).
+2. Crea `TarjetaReceta.vue`, que recibe una receta por props y muestra la foto, el nombre, los minutos y la dificultad. Si `vegetariana` vale `true`, muestra la etiqueta «Vegetariana» en verde.
+3. Cada tarjeta tiene un botón Añadir al menú que emite el evento `anadir` con la receta.
+4. En `App.vue` pinta todas las tarjetas con `v-for` y muestra cuántas recetas hay en el menú y cuántos minutos de cocina suman.
+5. Crea `CajaAviso.vue` con un *slot* y úsala para mostrar «¡Mucho trabajo en la cocina! Tu menú pasa de 2 horas» cuando los minutos superen 120.
 
-### Actividad 4: cartelera desde una API
+### Actividad 5: personajes desde una API
 
-1. Crea `.env.development` con `VITE_API_URL=https://ghibliapi.vercel.app`.
-2. Crea `ListaPeliculas.vue`, que al montarse pide `GET /films` y muestra las películas con `TarjetaPelicula` (adáptala a los campos `title`, `image`, `director`, `release_date` y `running_time`).
-3. Muestra un mensaje mientras carga y otro si hay error (pruébalo escribiendo mal la URL).
-4. Añade un buscador: un `input` con `v-model` y un `computed` que muestre solo las películas cuyo título o director contienen el texto escrito, sin distinguir mayúsculas y minúsculas.
+En esta actividad empieza una aplicación nueva que consulta la API pública de Rick and Morty (no necesita registro ni clave).
+
+1. Crea el proyecto `multiverso` con `npm create vue@latest`, igual que en el apartado 2, pero respondiendo Yes a Router y a Pinia.
+2. Crea `.env.development` con `VITE_API_URL=https://rickandmortyapi.com/api`.
+3. Crea `ListaPersonajes.vue`, que al montarse pide `GET /character` y muestra los personajes con un componente `TarjetaPersonaje.vue` (imagen, nombre, especie y estado). La respuesta no es un array directamente: los personajes vienen dentro de la propiedad `results`.
+4. El estado se muestra con un color: verde si vale `Alive`, rojo si vale `Dead` y gris si vale `unknown`.
+5. Muestra un mensaje mientras carga y otro si hay error (pruébalo escribiendo mal la URL).
+6. Añade un buscador: un `input` con `v-model` y un `computed` que muestre solo los personajes cuyo nombre o especie contienen el texto escrito, sin distinguir mayúsculas y minúsculas.
 
 #### Comprobación
 
 | Prueba | Resultado esperado |
 |---|---|
-| Abrir la página | Aparece «Cargando...» y después las tarjetas |
-| Escribir `takahata` | Solo aparecen las películas de Isao Takahata |
+| Abrir la página | Aparece «Cargando...» y después 20 tarjetas |
+| Escribir `alien` | Solo aparecen los 5 personajes de especie Alien |
+| Escribir `rick` | Aparecen 4 personajes: Rick Sanchez, Adjudicator Rick, Alien Rick y Antenna Rick |
 | URL de la API mal escrita | Aparece el mensaje de error, no una pantalla en blanco |
 
-### Actividad 5: mi cartelera con Router y Pinia
+### Actividad 6: el multiverso con Router y Pinia
 
 1. Crea tres vistas y sus rutas:
-   - `/` → `InicioView`: la cartelera de la actividad 4.
-   - `/pelicula/:id` → `PeliculaView`: pide `GET /films/:id` y muestra la ficha completa (imagen panorámica, póster, título, título original, sinopsis, director, productor, año, duración y nota) con un botón Añadir a favoritos.
-   - `/favoritos` → `FavoritosView`: lista de películas favoritas, minutos totales y botón Vaciar.
+   - `/` → `InicioView`: la lista de personajes de la actividad 5.
+   - `/personaje/:id` → `PersonajeView`: pide `GET /character/:id` y muestra la ficha completa (imagen, nombre, estado, especie, género, planeta de origen, ubicación actual y número de episodios en los que aparece) con un botón Añadir al equipo. El origen y la ubicación están en `origin.name` y `location.name`, y los episodios en el array `episode`.
+   - `/equipo` → `EquipoView`: lista de personajes del equipo, cuántos siguen vivos y botón Vaciar.
    - Cualquier otra URL → `NoEncontradoView`.
-2. Cada tarjeta de la cartelera tiene un enlace Ver ficha (`RouterLink`).
-3. Crea el *store* `favoritos` de Pinia con `peliculas`, `cantidad`, `minutosTotales`, `agregar` y `vaciar`. Una película no se puede añadir dos veces.
-4. La cabecera de `App.vue` muestra siempre «Favoritos (N)», que se actualiza al añadir desde cualquier vista.
+2. Cada tarjeta de la lista tiene un enlace Ver ficha (`RouterLink`).
+3. Crea el *store* `equipo` de Pinia con `personajes`, `cantidad`, `vivos` (cuántos tienen el estado `Alive`), `agregar` y `vaciar`. Un personaje no se puede añadir dos veces y el equipo tiene como máximo 6 personajes.
+4. La cabecera de `App.vue` muestra siempre «Equipo (N)», que se actualiza al añadir desde cualquier vista.
 5. Instala `axios` y crea `src/services/api.js`. Todas las peticiones del proyecto deben pasar por ahí.
 
-### Actividad 6: configurar y documentar mi cartelera
+#### Comprobación
 
-Completa la cartelera de la actividad 5 con la siguiente configuración y entrega el repositorio de GitHub.
+| Prueba | Resultado esperado |
+|---|---|
+| Abrir `/personaje/2` | Aparece la ficha de Morty Smith |
+| Abrir `/personaje/99999` | Aparece un mensaje de error (la API responde 404) |
+| Añadir el mismo personaje dos veces | El contador de la cabecera solo sube una vez |
+| Añadir un séptimo personaje | No se añade y se muestra un aviso |
+| Abrir `/no-existe` | Aparece la vista de página no encontrada |
 
-1. **Librerías:** instala Bootstrap y aplica su rejilla a la cartelera (4 columnas en escritorio, 2 en tableta y 1 en móvil). Ejecuta `npm outdated` y `npm audit` y anota el resultado en el README.
+### Actividad 7: configurar y documentar el multiverso
+
+Completa la aplicación de la actividad 6 con la siguiente configuración y entrega el repositorio de GitHub.
+
+1. **Librerías:** instala Bootstrap y aplica su rejilla a la lista de personajes (4 columnas en escritorio, 2 en tableta y 1 en móvil). Ejecuta `npm outdated` y `npm audit` y anota el resultado en el README.
 2. **Preprocesador y postprocesador:** instala Sass. Crea `src/assets/variables.scss` con al menos dos variables (colores) y úsalas en dos componentes con `lang="scss"` y anidamiento. Configura Autoprefixer con `browserslist`.
-3. **Extensiones y tipos:** `npm run lint` no debe dar errores y Prettier debe formatear al guardar. Aparte del proyecto, crea `cine.ts` con una `interface Pelicula` y una función tipada `minutosTotales(peliculas: Pelicula[]): number`. Provoca un error de tipos, haz una captura de cómo lo detecta `npx tsc`, corrígelo y ejecuta el JavaScript generado.
-4. **Componente web:** crea el componente web `<aviso-estreno>` que reciba el atributo `mensaje` y úsalo en el pie de la cartelera.
-5. **Verificación:** ejecuta `npm run build` y `npm run preview`, y prueba la cartelera en dos navegadores distintos y en vista móvil.
+3. **Extensiones y tipos:** `npm run lint` no debe dar errores y Prettier debe formatear al guardar. Aparte del proyecto, crea `personajes.ts` con una `interface Personaje` y una función tipada `contarVivos(personajes: Personaje[]): number`. Provoca un error de tipos, haz una captura de cómo lo detecta `npx tsc`, corrígelo y ejecuta el JavaScript generado.
+4. **Componente web:** crea el componente web `<aviso-portal>` que reciba el atributo `mensaje` y úsalo en el pie de la aplicación.
+5. **Verificación:** ejecuta `npm run build` y `npm run preview`, y prueba la aplicación en dos navegadores distintos y en vista móvil.
 6. **Documentación:** README siguiendo la plantilla del apartado 12.2, justificando por qué se ha elegido cada tecnología.
 
 #### Evidencias y criterios de evaluación
@@ -1644,8 +1746,8 @@ Completa la cartelera de la actividad 5 con la siguiente configuración y entreg
 | Criterio (RA2) | Evidencia |
 |---|---|
 | a) Selección justificada de tecnologías | Tabla de tecnologías y motivos del README |
-| b) Extensiones del lenguaje y superconjuntos tipados | ESLint y Prettier configurados, SCSS y `cine.ts` con captura del error detectado |
-| c) Componentes web y reutilización | `TarjetaPelicula`, `CajaAviso` y `<aviso-estreno>` reutilizados en varias vistas |
+| b) Extensiones del lenguaje y superconjuntos tipados | ESLint y Prettier configurados, SCSS y `personajes.ts` con captura del error detectado |
+| c) Componentes web y reutilización | `TarjetaPersonaje` y `<aviso-portal>` reutilizados en varias vistas |
 | d) Librerías de terceros | Bootstrap, axios, Router y Pinia funcionando; resultado de `npm outdated` y `npm audit` |
 | e) Verificación de la integración | Tabla de pruebas en navegadores y móvil; `build` y `preview` correctos |
 | f) Documentación del proceso | README completo |
