@@ -2,6 +2,7 @@
 title: Programación avanzada aplicada al desarrollo web
 description: "<strong>Módulo: </strong>Programación Web Avanzada <br> <strong>Profesor:</strong> Matías Montávez Sánchez"
 ---
+{% raw %}
 
 [⌂ Volver al inicio](index.md)
 
@@ -733,3 +734,5 @@ Cada actividad reúne varios ejercicios cortos de un apartado. Guarda cada ejerc
 2. Escribe `obtenerPersonaje(id)` contra `https://ghibliapi.vercel.app/people/${id}` con control de errores, y pruébala con un id existente (búscalo en `https://ghibliapi.vercel.app/people`) y otro inexistente.
 3. Obtén en paralelo las películas `TOTORO`, `CHIHIRO` y `LAPUTA` con `Promise.all` y muestra la suma de sus duraciones. Mide con `console.time` la diferencia con hacerlo de forma secuencial.
 4. Escribe `cargarCartelera()`, que muestre `Cargando...`, pida `GET https://ghibliapi.vercel.app/films` y después muestre `Hay 22 películas en cartelera`. Si la URL está mal escrita, debe mostrar `No se han podido cargar las películas` en lugar de detener el programa.
+
+{% endraw %}

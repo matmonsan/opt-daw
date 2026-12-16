@@ -2,6 +2,7 @@
 title: Tecnologías web con Vue.js
 description: "<strong>Módulo: </strong>Programación Web Avanzada <br> <strong>Profesor:</strong> Matías Montávez Sánchez"
 ---
+{% raw %}
 
 [⌂ Volver al inicio](index.md)
 
@@ -1648,3 +1649,5 @@ Completa la cartelera de la actividad 5 con la siguiente configuración y entreg
 | d) Librerías de terceros | Bootstrap, axios, Router y Pinia funcionando; resultado de `npm outdated` y `npm audit` |
 | e) Verificación de la integración | Tabla de pruebas en navegadores y móvil; `build` y `preview` correctos |
 | f) Documentación del proceso | README completo |
+
+{% endraw %}
