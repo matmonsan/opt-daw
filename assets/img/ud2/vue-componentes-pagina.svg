@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 420" width="100%" role="img" aria-label="Página de un cine dividida en componentes: cabecera, tres tarjetas de película y pie">
+<title>Página de un cine dividida en componentes: cabecera, tres tarjetas de película y pie</title>
+<defs>
+<marker id="fAzul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b355a"/></marker>
+<marker id="fVerde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e6e"/></marker>
+<marker id="fNar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4661f"/></marker>
+</defs>
+<g font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="1" y="1" width="858" height="418" rx="12" fill="#f3f6fa" stroke="#c9d4e2"/>
+<rect x="40" y="30" width="600" height="360" rx="10" fill="#ffffff" stroke="#5b6b7f" stroke-width="2"/>
+<rect x="40" y="30" width="600" height="30" rx="10" fill="#dde4ee"/>
+<rect x="40" y="50" width="600" height="10" fill="#dde4ee"/>
+<circle cx="60" cy="45" r="5" fill="#ff5f56"/>
+<circle cx="78" cy="45" r="5" fill="#ffbd2e"/>
+<circle cx="96" cy="45" r="5" fill="#27c93f"/>
+<rect x="125" y="37" width="300" height="16" rx="8" fill="#ffffff"/>
+<text x="135" y="49" font-size="11" fill="#5b6b7f">localhost:5173</text>
+<rect x="60" y="75" width="560" height="60" rx="10" fill="#e6ecf5" stroke="#1b355a" stroke-width="2.5"/>
+<rect x="60" y="75" width="560" height="8" rx="4" fill="#1b355a"/>
+<text x="340.0" y="111.0" text-anchor="middle" font-size="18" font-weight="600" fill="#1b355a">CabeceraCine</text>
+<rect x="60" y="150" width="176" height="150" rx="10" fill="#e3f4ec" stroke="#2f9e6e" stroke-width="2.5"/>
+<rect x="60" y="150" width="176" height="8" rx="4" fill="#2f9e6e"/>
+<text x="148.0" y="231.0" text-anchor="middle" font-size="16" font-weight="600" fill="#2f9e6e">TarjetaPelicula</text>
+<rect x="252" y="150" width="176" height="150" rx="10" fill="#e3f4ec" stroke="#2f9e6e" stroke-width="2.5"/>
+<rect x="252" y="150" width="176" height="8" rx="4" fill="#2f9e6e"/>
+<text x="340.0" y="231.0" text-anchor="middle" font-size="16" font-weight="600" fill="#2f9e6e">TarjetaPelicula</text>
+<rect x="444" y="150" width="176" height="150" rx="10" fill="#e3f4ec" stroke="#2f9e6e" stroke-width="2.5"/>
+<rect x="444" y="150" width="176" height="8" rx="4" fill="#2f9e6e"/>
+<text x="532.0" y="231.0" text-anchor="middle" font-size="16" font-weight="600" fill="#2f9e6e">TarjetaPelicula</text>
+<rect x="60" y="315" width="560" height="60" rx="10" fill="#e6ecf5" stroke="#1b355a" stroke-width="2.5"/>
+<rect x="60" y="315" width="560" height="8" rx="4" fill="#1b355a"/>
+<text x="340.0" y="351.0" text-anchor="middle" font-size="18" font-weight="600" fill="#1b355a">PieCine</text>
+<text x="670" y="210" font-size="15" fill="#2f9e6e" font-weight="600">El mismo componente</text>
+<text x="670" y="230" font-size="15" fill="#2f9e6e" font-weight="600">usado tres veces</text>
+<path d="M665 222 C 645 222 640 222 625 222" stroke="#2f9e6e" stroke-width="2" fill="none" marker-end="url(#fVerde)"/>
+<text x="670" y="105" font-size="14" fill="#5b6b7f">Cada recuadro es un</text>
+<text x="670" y="123" font-size="14" fill="#5b6b7f">archivo .vue distinto</text>
+
+</g>
+</svg>

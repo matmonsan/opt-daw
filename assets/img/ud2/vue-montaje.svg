@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 320" width="100%" role="img" aria-label="Cómo llega un componente a la pantalla: index.html carga main.js, que monta App.vue, que usa los demás componentes">
+<title>Cómo llega un componente a la pantalla: index.html carga main.js, que monta App.vue, que usa los demás componentes</title>
+<defs>
+<marker id="fAzul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b355a"/></marker>
+<marker id="fVerde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e6e"/></marker>
+<marker id="fNar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4661f"/></marker>
+</defs>
+<g font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="1" y="1" width="958" height="318" rx="12" fill="#f3f6fa" stroke="#c9d4e2"/>
+<rect x="30" y="40" width="230" height="90" rx="10" fill="#ffffff" stroke="#1b355a" stroke-width="2.5"/>
+<rect x="30" y="40" width="230" height="8" rx="4" fill="#1b355a"/>
+<text x="145.0" y="81.0" text-anchor="middle" font-size="18" font-weight="600" fill="#1b355a">index.html</text>
+<text x="145.0" y="105.0" text-anchor="middle" font-size="14" fill="#5b6b7f" font-family="Consolas, 'Courier New', monospace">&lt;div id="app"&gt;</text>
+<line x1="260" y1="85" x2="318" y2="85" stroke="#1b355a" stroke-width="2.5" marker-end="url(#fAzul)"/>
+<text x="289" y="72" text-anchor="middle" font-size="13" fill="#5b6b7f">carga</text>
+<rect x="320" y="40" width="300" height="90" rx="10" fill="#ffffff" stroke="#1b355a" stroke-width="2.5"/>
+<rect x="320" y="40" width="300" height="8" rx="4" fill="#1b355a"/>
+<text x="470.0" y="81.0" text-anchor="middle" font-size="18" font-weight="600" fill="#1b355a">main.js</text>
+<text x="470.0" y="105.0" text-anchor="middle" font-size="13" fill="#5b6b7f" font-family="Consolas, 'Courier New', monospace">createApp(App).mount('#app')</text>
+<line x1="620" y1="85" x2="678" y2="85" stroke="#1b355a" stroke-width="2.5" marker-end="url(#fAzul)"/>
+<text x="649" y="72" text-anchor="middle" font-size="13" fill="#5b6b7f">monta</text>
+<rect x="680" y="40" width="250" height="90" rx="10" fill="#e3f4ec" stroke="#2f9e6e" stroke-width="2.5"/>
+<rect x="680" y="40" width="250" height="8" rx="4" fill="#2f9e6e"/>
+<text x="805.0" y="81.0" text-anchor="middle" font-size="18" font-weight="600" fill="#2f9e6e">App.vue</text>
+<text x="805.0" y="105.0" text-anchor="middle" font-size="14" fill="#5b6b7f">componente raíz</text>
+<text x="815" y="156" font-size="13" fill="#5b6b7f">usa</text>
+<path d="M805 130 L805 170 L425 170 L425 205" stroke="#2f9e6e" stroke-width="2" fill="none" marker-end="url(#fVerde)"/>
+<rect x="330" y="208" width="190" height="60" rx="10" fill="#ffffff" stroke="#2f9e6e" stroke-width="2.5"/>
+<text x="425.0" y="244.0" text-anchor="middle" font-size="15" font-weight="600" fill="#2f9e6e">CabeceraCine.vue</text>
+<path d="M805 130 L805 170 L635 170 L635 205" stroke="#2f9e6e" stroke-width="2" fill="none" marker-end="url(#fVerde)"/>
+<rect x="540" y="208" width="190" height="60" rx="10" fill="#ffffff" stroke="#2f9e6e" stroke-width="2.5"/>
+<text x="635.0" y="244.0" text-anchor="middle" font-size="15" font-weight="600" fill="#2f9e6e">SaludoUsuario.vue</text>
+<path d="M805 130 L805 170 L845 170 L845 205" stroke="#2f9e6e" stroke-width="2" fill="none" marker-end="url(#fVerde)"/>
+<rect x="750" y="208" width="190" height="60" rx="10" fill="#ffffff" stroke="#2f9e6e" stroke-width="2.5"/>
+<text x="845.0" y="244.0" text-anchor="middle" font-size="15" font-weight="600" fill="#2f9e6e">PieCine.vue</text>
+<text x="30" y="225" font-size="14" fill="#5b6b7f">1. El navegador abre index.html</text>
+<text x="30" y="247" font-size="14" fill="#5b6b7f">2. index.html carga main.js</text>
+<text x="30" y="269" font-size="14" fill="#5b6b7f">3. main.js monta App.vue en #app</text>
+<text x="30" y="291" font-size="14" fill="#5b6b7f">4. App.vue usa los demás componentes</text>
+
+</g>
+</svg>

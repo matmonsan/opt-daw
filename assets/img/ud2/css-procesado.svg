@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 280" width="100%" role="img" aria-label="Procesado de CSS: el preprocesador Sass convierte SCSS en CSS y el postprocesador PostCSS añade prefijos y lo minifica">
+<title>Procesado de CSS: el preprocesador Sass convierte SCSS en CSS y el postprocesador PostCSS añade prefijos y lo minifica</title>
+<defs>
+<marker id="fAzul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b355a"/></marker>
+<marker id="fVerde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e6e"/></marker>
+<marker id="fNar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4661f"/></marker>
+</defs>
+<g font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="1" y="1" width="998" height="278" rx="12" fill="#f3f6fa" stroke="#c9d4e2"/>
+<rect x="30" y="40" width="240" height="190" rx="10" fill="#ffffff" stroke="#1b355a" stroke-width="2.5"/>
+<rect x="30" y="40" width="240" height="8" rx="4" fill="#1b355a"/>
+<text x="150.0" y="74" text-anchor="middle" font-size="18" font-weight="600" fill="#1b355a">Código SCSS</text>
+<text x="46" y="104" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">$color: teal;</text>
+<text x="46" y="123" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve"></text>
+<text x="46" y="142" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">.tarjeta {</text>
+<text x="46" y="161" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">  h3 { color: $color; }</text>
+<text x="46" y="180" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">  user-select: none;</text>
+<text x="46" y="199" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">}</text>
+<rect x="380" y="40" width="240" height="190" rx="10" fill="#ffffff" stroke="#1b355a" stroke-width="2.5"/>
+<rect x="380" y="40" width="240" height="8" rx="4" fill="#1b355a"/>
+<text x="500.0" y="74" text-anchor="middle" font-size="18" font-weight="600" fill="#1b355a">CSS</text>
+<text x="396" y="104" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">.tarjeta {</text>
+<text x="396" y="123" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">  user-select: none;</text>
+<text x="396" y="142" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">}</text>
+<text x="396" y="161" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">.tarjeta h3 {</text>
+<text x="396" y="180" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">  color: teal;</text>
+<text x="396" y="199" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">}</text>
+<rect x="730" y="40" width="240" height="190" rx="10" fill="#ffffff" stroke="#2f9e6e" stroke-width="2.5"/>
+<rect x="730" y="40" width="240" height="8" rx="4" fill="#2f9e6e"/>
+<text x="850.0" y="74" text-anchor="middle" font-size="18" font-weight="600" fill="#2f9e6e">CSS final</text>
+<text x="746" y="104" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">.tarjeta{-webkit-user-</text>
+<text x="746" y="123" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">select:none;user-select:</text>
+<text x="746" y="142" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">none}.tarjeta h3{color:</text>
+<text x="746" y="161" font-size="13" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace" xml:space="preserve">teal}</text>
+<line x1="272" y1="135" x2="376" y2="135" stroke="#1b355a" stroke-width="2.5" marker-end="url(#fAzul)"/>
+<text x="324" y="118" text-anchor="middle" font-size="14" font-weight="600" fill="#1b355a">Preprocesador</text>
+<text x="324" y="160" text-anchor="middle" font-size="13" fill="#5b6b7f">Sass</text>
+<line x1="622" y1="135" x2="726" y2="135" stroke="#2f9e6e" stroke-width="2.5" marker-end="url(#fVerde)"/>
+<text x="674" y="118" text-anchor="middle" font-size="14" font-weight="600" fill="#2f9e6e">Postprocesador</text>
+<text x="674" y="160" text-anchor="middle" font-size="13" fill="#5b6b7f">PostCSS</text>
+<text x="150" y="258" text-anchor="middle" font-size="13" fill="#5b6b7f">Lo que escribe el programador</text>
+<text x="500" y="258" text-anchor="middle" font-size="13" fill="#5b6b7f">CSS normal</text>
+<text x="850" y="258" text-anchor="middle" font-size="13" fill="#5b6b7f">Con prefijos y minificado</text>
+
+</g>
+</svg>

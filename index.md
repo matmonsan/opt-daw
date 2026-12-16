@@ -14,3 +14,11 @@ description: "<strong>Profesor:</strong> Matías Montávez Sánchez"
 - [Arquitecturas y tecnologías en la programación Web](arquitecturas.md)
 - [Aplicaciones Spring Boot: HTTP, API REST, servicios, DTOs y excepciones](aplicaciones.md)
 - [Gestión de datos con Spring Data JPA](spring-data-jpa.md)
+
+## UD 2: Tecnologías web con Vue.js
+
+- [Tecnologías web con Vue.js: frameworks, librerías, preprocesadores, TypeScript y componentes web](ud2.md)
+
+## UD 3: Programación avanzada aplicada al desarrollo web
+
+- [Programación avanzada: desestructuración, programación funcional, closures, memoization, decoradores, generadores y asincronía](ud3.md)

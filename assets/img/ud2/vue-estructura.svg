@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 520" width="100%" role="img" aria-label="Estructura de carpetas de un proyecto Vue creado con create-vue">
+<title>Estructura de carpetas de un proyecto Vue creado con create-vue</title>
+<defs>
+<marker id="fAzul" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1b355a"/></marker>
+<marker id="fVerde" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f9e6e"/></marker>
+<marker id="fNar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c4661f"/></marker>
+</defs>
+<g font-family="'Segoe UI', Helvetica, Arial, sans-serif">
+<rect x="1" y="1" width="818" height="518" rx="12" fill="#f3f6fa" stroke="#c9d4e2"/>
+<line x1="46" y1="58" x2="46" y2="228" stroke="#c9d4e2" stroke-width="2"/>
+<line x1="86" y1="238" x2="86" y2="480" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M36 40 h8 l3 3 h11 v13 h-22 z" fill="#e8b84a" stroke="#b88a22" stroke-width="1"/>
+<text x="66" y="53" font-size="16" font-weight="600" fill="#1b355a" font-family="Consolas, 'Courier New', monospace">mi-proyecto/</text>
+<line x1="46" y1="84" x2="72" y2="84" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M79 74 h11 l5 5 v16 h-16 z" fill="#ffffff" stroke="#5b6b7f" stroke-width="1.5"/>
+<text x="106" y="89" font-size="16" font-weight="400" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace">index.html</text>
+<line x1="330" y1="84" x2="350" y2="84" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="89" font-size="15" fill="#5b6b7f">Única página HTML; Vue se monta en &lt;div id="app"&gt;</text>
+<line x1="46" y1="120" x2="72" y2="120" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M79 110 h11 l5 5 v16 h-16 z" fill="#ffffff" stroke="#5b6b7f" stroke-width="1.5"/>
+<text x="106" y="125" font-size="16" font-weight="400" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace">package.json</text>
+<line x1="330" y1="120" x2="350" y2="120" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="125" font-size="15" fill="#5b6b7f">Dependencias y scripts</text>
+<line x1="46" y1="156" x2="72" y2="156" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M79 146 h11 l5 5 v16 h-16 z" fill="#ffffff" stroke="#5b6b7f" stroke-width="1.5"/>
+<text x="106" y="161" font-size="16" font-weight="400" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace">vite.config.js</text>
+<line x1="330" y1="156" x2="350" y2="156" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="161" font-size="15" fill="#5b6b7f">Configuración de Vite</text>
+<line x1="46" y1="192" x2="72" y2="192" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M76 184 h8 l3 3 h11 v13 h-22 z" fill="#e8b84a" stroke="#b88a22" stroke-width="1"/>
+<text x="106" y="197" font-size="16" font-weight="600" fill="#1b355a" font-family="Consolas, 'Courier New', monospace">public/</text>
+<line x1="330" y1="192" x2="350" y2="192" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="197" font-size="15" fill="#5b6b7f">Archivos que se copian tal cual (favicon...)</text>
+<line x1="46" y1="228" x2="72" y2="228" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M76 220 h8 l3 3 h11 v13 h-22 z" fill="#e8b84a" stroke="#b88a22" stroke-width="1"/>
+<text x="106" y="233" font-size="16" font-weight="600" fill="#1b355a" font-family="Consolas, 'Courier New', monospace">src/</text>
+<line x1="330" y1="228" x2="350" y2="228" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="233" font-size="15" fill="#5b6b7f">Código de la aplicación</text>
+<line x1="86" y1="264" x2="112" y2="264" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M119 254 h11 l5 5 v16 h-16 z" fill="#ffffff" stroke="#5b6b7f" stroke-width="1.5"/>
+<text x="146" y="269" font-size="16" font-weight="400" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace">main.js</text>
+<line x1="330" y1="264" x2="350" y2="264" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="269" font-size="15" fill="#5b6b7f">Punto de entrada: crea la aplicación</text>
+<line x1="86" y1="300" x2="112" y2="300" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M119 290 h11 l5 5 v16 h-16 z" fill="#ffffff" stroke="#2f9e6e" stroke-width="1.5"/>
+<text x="146" y="305" font-size="16" font-weight="400" fill="#1e5a43" font-family="Consolas, 'Courier New', monospace">App.vue</text>
+<line x1="330" y1="300" x2="350" y2="300" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="305" font-size="15" fill="#5b6b7f">Componente raíz</text>
+<line x1="86" y1="336" x2="112" y2="336" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M116 328 h8 l3 3 h11 v13 h-22 z" fill="#e8b84a" stroke="#b88a22" stroke-width="1"/>
+<text x="146" y="341" font-size="16" font-weight="600" fill="#1b355a" font-family="Consolas, 'Courier New', monospace">assets/</text>
+<line x1="330" y1="336" x2="350" y2="336" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="341" font-size="15" fill="#5b6b7f">CSS, imágenes...</text>
+<line x1="86" y1="372" x2="112" y2="372" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M116 364 h8 l3 3 h11 v13 h-22 z" fill="#e8b84a" stroke="#b88a22" stroke-width="1"/>
+<text x="146" y="377" font-size="16" font-weight="600" fill="#1b355a" font-family="Consolas, 'Courier New', monospace">components/</text>
+<line x1="330" y1="372" x2="350" y2="372" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="377" font-size="15" fill="#5b6b7f">Componentes reutilizables</text>
+<line x1="86" y1="408" x2="112" y2="408" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M116 400 h8 l3 3 h11 v13 h-22 z" fill="#e8b84a" stroke="#b88a22" stroke-width="1"/>
+<text x="146" y="413" font-size="16" font-weight="600" fill="#1b355a" font-family="Consolas, 'Courier New', monospace">views/</text>
+<line x1="330" y1="408" x2="350" y2="408" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="413" font-size="15" fill="#5b6b7f">Páginas (una por ruta)</text>
+<line x1="86" y1="444" x2="112" y2="444" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M119 434 h11 l5 5 v16 h-16 z" fill="#ffffff" stroke="#5b6b7f" stroke-width="1.5"/>
+<text x="146" y="449" font-size="16" font-weight="400" fill="#2b2b2b" font-family="Consolas, 'Courier New', monospace">router/index.js</text>
+<line x1="330" y1="444" x2="350" y2="444" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="449" font-size="15" fill="#5b6b7f">Definición de rutas</text>
+<line x1="86" y1="480" x2="112" y2="480" stroke="#c9d4e2" stroke-width="2"/>
+<path d="M116 472 h8 l3 3 h11 v13 h-22 z" fill="#e8b84a" stroke="#b88a22" stroke-width="1"/>
+<text x="146" y="485" font-size="16" font-weight="600" fill="#1b355a" font-family="Consolas, 'Courier New', monospace">stores/</text>
+<line x1="330" y1="480" x2="350" y2="480" stroke="#c9d4e2" stroke-dasharray="3 3"/>
+<text x="360" y="485" font-size="15" fill="#5b6b7f">Stores de Pinia</text>
+
+</g>
+</svg>
